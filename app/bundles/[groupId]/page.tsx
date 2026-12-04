@@ -1,4 +1,4 @@
-import { getPublicPrice } from "@/lib/stripe/public-price";
+import { getPublicPriceDetails } from "@/lib/stripe/public-price";
 import { CoursePrice } from "@/components/public/course-price";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +24,8 @@ export default async function PublicBundlePage({ params, searchParams }: PagePro
   const group = await getPublicGroupBundle(params.groupId);
   if (!group) notFound();
 
-  const price = await getPublicPrice(group.stripePriceId);
+  const priceDetails = await getPublicPriceDetails(group.stripePriceId);
+  const price = priceDetails?.formatted ?? null;
   const user = await getCurrentUser();
   let checkoutMessage: { tone: "success" | "error"; text: string } | null = null;
 
@@ -139,6 +140,8 @@ export default async function PublicBundlePage({ params, searchParams }: PagePro
               <BuyBundleButton
                 groupId={group.id}
                 priceId={group.stripePriceId}
+                currency={priceDetails?.currency}
+                currencies={priceDetails?.options}
                 label="Buy bundle"
                 className="w-full rounded-sm font-bold shadow-none"
               />

@@ -1,5 +1,3 @@
-import { LessonTools } from "@/components/player/lesson-tools";
-import { LessonNotes } from "@/components/player/lesson-notes";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, canAccessCourse } from "@/lib/auth/permissions";
@@ -12,6 +10,7 @@ import { findStepByContent, lockedStepKeys } from "@/features/player/build-playe
 import { CoursePlayer } from "@/components/player/course-player";
 import { LessonWorkspace } from "@/components/player/lesson-workspace";
 import { Card } from "@/components/ui/card";
+import { getLessonTutorUiFlags } from "@/features/lesson-tutor/actions";
 import type { Database } from "@/types/database.types";
 
 type LessonRow = Database["public"]["Tables"]["lessons"]["Row"] & {
@@ -107,6 +106,14 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
   }));
 
   const transcript = lesson.video_transcript ?? null;
+  const tutorFlags = await getLessonTutorUiFlags();
+  const tutor =
+    !isLocked && tutorFlags.enabled ? { courseId, lessonId } : null;
+
+  const notes = !isLocked ? { courseId, lessonId } : null;
+  const qa = !isLocked
+    ? { courseId, lessonId, title: lesson.title }
+    : null;
 
   return (
     <CoursePlayer
@@ -116,31 +123,25 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
       canToggleComplete={!isLocked}
       transcript={isLocked ? null : transcript}
       resources={isLocked ? [] : resources}
+      tutor={tutor}
+      notes={notes}
+      qa={qa}
     >
       {isLocked ? (
         <p className="rounded-sm border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-6 text-sm text-slate-600">
           Complete the previous steps to unlock this lesson.
         </p>
       ) : (
-        <>
-          <LessonWorkspace
-            media={{
-              videoUrl: lesson.video_url,
-              title: lesson.title,
-              posterUrl: lesson.video_thumbnail_url,
-              captionsUrl: lesson.video_captions_url,
-              transcript,
-            }}
-            contentHtml={lesson.content}
-            resources={resources}
-          />
-          <LessonTools key={`tools:${user.id}:${courseId}:${lessonId}`} courseId={courseId} lessonId={lessonId} title={lesson.title} />
-          <LessonNotes
-            key={`${user.id}:${courseId}:${lessonId}`}
-            courseId={courseId}
-            lessonId={lessonId}
-          />
-        </>
+        <LessonWorkspace
+          media={{
+            videoUrl: lesson.video_url,
+            title: lesson.title,
+            posterUrl: lesson.video_thumbnail_url,
+            captionsUrl: lesson.video_captions_url,
+            transcript,
+          }}
+          contentHtml={lesson.content}
+        />
       )}
     </CoursePlayer>
   );

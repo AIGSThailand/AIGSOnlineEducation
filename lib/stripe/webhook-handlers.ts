@@ -5,20 +5,20 @@ import {
   enrollStudentFromGroupCheckoutSession,
   resolveCheckoutEnrollmentTargets,
 } from "./enroll-from-checkout";
+import {
+  attachEnrollmentToOrder,
+  markOrderPaidFromCheckoutSession,
+} from "@/features/orders/from-checkout";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type Stripe from "stripe";
 
-/**
- * Handles checkout.session.completed
- * Links purchased course/subscription and auto-enrolls student if applicable.
- */
-export async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
+async function recordPaidOrderThenEnroll(session: Stripe.Checkout.Session) {
   const { userId, courseId, groupId } = await resolveCheckoutEnrollmentTargets(session);
 
   console.log(
-    `[Stripe Webhook] checkout.session.completed session=${session.id} user=${userId ?? "null"} course=${courseId ?? "null"} group=${groupId ?? "null"} mode=${session.mode}`
+    `[Stripe Webhook] checkout.session.completed session=${session.id} user=${userId ?? "null"} course=${courseId ?? "null"} group=${groupId ?? "null"} mode=${session.mode} currency=${session.currency ?? "null"}`
   );
 
-  // If subscription mode, sync the full subscription
   if (session.mode === "subscription" && session.subscription) {
     const subscriptionId =
       typeof session.subscription === "string" ? session.subscription : session.subscription.id;
@@ -27,9 +27,24 @@ export async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Se
     await syncStripeSubscriptionToDatabase(subscription, userId || undefined);
   }
 
+  if (!userId) {
+    console.warn(`[Stripe Webhook] Skipping order/enrollment — session ${session.id} has no user`);
+    return;
+  }
+
   if (groupId) {
+    const orderResult = await markOrderPaidFromCheckoutSession({
+      session,
+      userId,
+      groupId,
+      courseId: null,
+    });
+    if (!orderResult.ok) {
+      console.error(`[Stripe Webhook] Order upsert failed for ${session.id}: ${orderResult.error}`);
+    }
+
     const result = await enrollStudentFromGroupCheckoutSession(session, {
-      userId: userId ?? undefined,
+      userId,
       groupId,
     });
     if (!result.ok) {
@@ -49,18 +64,52 @@ export async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Se
     return;
   }
 
+  const orderResult = await markOrderPaidFromCheckoutSession({
+    session,
+    userId,
+    courseId,
+    groupId: null,
+  });
+  if (!orderResult.ok) {
+    console.error(`[Stripe Webhook] Order upsert failed for ${session.id}: ${orderResult.error}`);
+  }
+
   const result = await enrollStudentFromCheckoutSession(session, {
-    userId: userId ?? undefined,
+    userId,
     courseId,
   });
 
   if (!result.ok) {
     console.error(`[Stripe Webhook] Enrollment failed for ${session.id}: ${result.error}`);
-  } else if (result.kind === "course") {
+    return;
+  }
+
+  if (result.kind === "course") {
     console.log(
       `[Stripe Webhook] Student ${result.userId} enrolled into course ${result.courseId} (created=${result.created})`
     );
+
+    if (orderResult.ok) {
+      const admin = createAdminClient();
+      const { data: enrollment } = await admin
+        .from("enrollments")
+        .select("id")
+        .eq("student_id", result.userId)
+        .eq("course_id", result.courseId)
+        .maybeSingle<{ id: string }>();
+      if (enrollment?.id) {
+        await attachEnrollmentToOrder(orderResult.order.id, enrollment.id);
+      }
+    }
   }
+}
+
+/**
+ * Handles checkout.session.completed
+ * Records the order, then links purchased course/subscription and auto-enrolls.
+ */
+export async function handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
+  await recordPaidOrderThenEnroll(session);
 }
 
 /**

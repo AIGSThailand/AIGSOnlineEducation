@@ -8,6 +8,7 @@ export type CourseAccessType = "open" | "enrollment_required" | "paid" | "privat
 export type CourseStepType = "lesson" | "topic" | "quiz";
 export type EnrollmentStatus = "active" | "completed" | "cancelled" | "expired";
 export type EnrollmentSource = "manual" | "stripe" | "migration" | "group" | "admin";
+export type OrderStatus = "pending" | "paid" | "refunded" | "failed" | "cancelled";
 export type GroupStatus = "active" | "archived";
 export type AnnouncementStatus = "draft" | "published" | "archived";
 export type AnnouncementAudience = "all" | "students" | "instructors" | "admins";
@@ -45,6 +46,40 @@ export interface Database {
         Row: { student_id: string; course_id: string; lesson_id: string; body: string; updated_at: string };
         Insert: { student_id: string; course_id: string; lesson_id: string; body?: string; updated_at?: string };
         Update: { body?: string; updated_at?: string };
+        Relationships: [];
+      };
+      lesson_tutor_turns: {
+        Row: {
+          id: string;
+          user_id: string;
+          course_id: string;
+          lesson_id: string;
+          question: string;
+          answer: string;
+          citations: unknown;
+          model: string;
+          token_usage: unknown;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          course_id: string;
+          lesson_id: string;
+          question: string;
+          answer: string;
+          citations?: unknown;
+          model: string;
+          token_usage?: unknown;
+          created_at?: string;
+        };
+        Update: {
+          question?: string;
+          answer?: string;
+          citations?: unknown;
+          model?: string;
+          token_usage?: unknown;
+        };
         Relationships: [];
       };
       profiles: {
@@ -1069,6 +1104,62 @@ export interface Database {
           stripe_payment_intent_id?: string | null;
           stripe_checkout_session_id?: string | null;
           wordpress_enrollment_id?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      orders: {
+        Row: {
+          id: string;
+          user_id: string;
+          course_id: string | null;
+          group_id: string | null;
+          enrollment_id: string | null;
+          status: OrderStatus;
+          currency: string;
+          amount_total: number;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id: string | null;
+          stripe_customer_id: string | null;
+          stripe_price_id: string | null;
+          stripe_invoice_id: string | null;
+          paid_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          course_id?: string | null;
+          group_id?: string | null;
+          enrollment_id?: string | null;
+          status?: OrderStatus;
+          currency: string;
+          amount_total?: number;
+          stripe_checkout_session_id: string;
+          stripe_payment_intent_id?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_price_id?: string | null;
+          stripe_invoice_id?: string | null;
+          paid_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          course_id?: string | null;
+          group_id?: string | null;
+          enrollment_id?: string | null;
+          status?: OrderStatus;
+          currency?: string;
+          amount_total?: number;
+          stripe_checkout_session_id?: string;
+          stripe_payment_intent_id?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_price_id?: string | null;
+          stripe_invoice_id?: string | null;
+          paid_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };

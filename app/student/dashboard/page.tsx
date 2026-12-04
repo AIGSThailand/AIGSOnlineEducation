@@ -82,6 +82,7 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
 
   const announcements = await listActiveAnnouncements(5);
   const certificateCount = user?.id ? await countMyEarnedCertificates(user.id) : 0;
+
   const { data: recent } =
     activeCourses.length && user
       ? await supabase

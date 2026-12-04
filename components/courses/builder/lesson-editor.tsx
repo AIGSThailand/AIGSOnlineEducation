@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { JSONContent } from "@tiptap/react";
+import { ArrowLeft, Eye, Settings2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,7 +32,7 @@ import { saveLatest } from "@/lib/utils/save-latest";
 
 const AUTOSAVE_MS = 1000;
 
-type TabId = "content" | "resources" | "settings" | "history";
+type TabId = "content" | "video" | "resources";
 
 interface LessonEditorProps {
   courseId: string;
@@ -38,6 +40,7 @@ interface LessonEditorProps {
   moduleId: string;
   onSaveStatusChange: (status: SaveStatus) => void;
   saveSignal?: number;
+  onBackToCourse?: () => void;
 }
 
 type LessonForm = {
@@ -63,6 +66,7 @@ export function LessonEditor({
   moduleId,
   onSaveStatusChange,
   saveSignal,
+  onBackToCourse,
 }: LessonEditorProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -371,6 +375,27 @@ export function LessonEditor({
 
   const settingsPanel = (
     <div className="space-y-8">
+      <div className="space-y-3">
+        <h3 className="text-sm font-semibold text-slate-900">Details</h3>
+        <div>
+          <Label htmlFor="lesson-slug-settings">Slug</Label>
+          <Input
+            id="lesson-slug-settings"
+            value={form.slug}
+            onChange={(e) => patchForm((prev) => ({ ...prev, slug: e.target.value }))}
+          />
+        </div>
+        <div>
+          <Label htmlFor="lesson-excerpt-settings">Summary</Label>
+          <Textarea
+            id="lesson-excerpt-settings"
+            rows={3}
+            maxLength={500}
+            value={form.excerpt}
+            onChange={(e) => patchForm((prev) => ({ ...prev, excerpt: e.target.value }))}
+          />
+        </div>
+      </div>
       <LessonPreviewSetting key={`${courseId}:${lessonId}`} courseId={courseId} lessonId={lessonId} />
       <LessonLearningSettings
         value={form.learning}
@@ -423,49 +448,68 @@ export function LessonEditor({
 
   const tabs: Array<{ id: TabId; label: string }> = [
     { id: "content", label: "Content" },
+    { id: "video", label: "Video" },
     { id: "resources", label: "Resources" },
-    { id: "settings", label: "Settings" },
-    { id: "history", label: "History" },
   ];
+
+  const saveLabel = isSaving
+    ? "Saving…"
+    : dirty
+      ? "Unsaved"
+      : error
+        ? "Save failed"
+        : "Saved";
+  const saveTone =
+    error
+      ? "text-red-600"
+      : isSaving || dirty
+        ? "text-amber-700"
+        : "text-green-700";
+  const allowHtmlSource = Boolean(meta.sourceContentHtml) || meta.hasSourceHtmlWarning;
 
   return (
     <div className="space-y-4">
-      {recovery && <div className="space-y-2 rounded-sm border border-amber-200 bg-amber-50 p-3 text-sm">
-        <p>Unsaved edits from this browser tab are available. Restoring will replace the current editor contents; review them before saving.</p>
-        <Button type="button" size="sm" disabled={isSaving} onClick={() => { setForm(recovery); formRef.current = recovery; setRecovery(null); setDirty(true); dirtyRef.current = true; onSaveStatusChange("unsaved"); }}>Restore edits</Button>
-        <Button type="button" size="sm" variant="outline" disabled={isSaving} onClick={() => { setRecovery(null); if (draftKey) { try { sessionStorage.removeItem(draftKey); } catch { /* Ignore unavailable storage. */ } } }}>Discard recovery</Button>
-      </div>}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Lesson</p>
-          <h2 className="mt-1 text-xl font-bold text-slate-900">
-            {form.title || "Edit lesson"}
-          </h2>
-          <p className="mt-1 text-sm capitalize text-slate-500">
-            {form.learning.status}
-            {meta.hasProgress ? " · Has student progress" : ""}
+      <div className="sticky top-0 z-20 -mx-4 mb-1 border-b border-[var(--border)] bg-slate-50/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div className="flex flex-wrap items-center gap-2">
+          {onBackToCourse ? (
+            <button
+              type="button"
+              onClick={onBackToCourse}
+              className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-xs font-medium text-slate-600 hover:bg-white hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Course
+            </button>
+          ) : null}
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
+            {form.title.trim() || "Untitled lesson"}
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <p className="text-xs text-slate-500" aria-live="polite">
-            {isSaving
-              ? "Saving…"
-              : dirty
-                ? "Unsaved changes"
-                : error
-                  ? "Save failed"
-                  : "Saved"}
-          </p>
+          <span className={cn("text-xs font-medium", saveTone)} aria-live="polite">
+            {saveLabel}
+          </span>
+          <Link
+            href={`/courses/${courseId}/lessons/${lessonId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-sm border border-[var(--border)] bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            Preview
+          </Link>
           <Button
+            type="button"
             size="sm"
             variant="secondary"
-            className="lg:hidden"
+            className="h-8"
             onClick={() => setSettingsOpen(true)}
           >
+            <Settings2 className="mr-1.5 h-3.5 w-3.5" />
             Settings
           </Button>
           <Button
+            type="button"
             size="sm"
+            className="h-8"
             disabled={isSaving || !dirty}
             onClick={() => {
               if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -477,6 +521,65 @@ export function LessonEditor({
             Save
           </Button>
         </div>
+      </div>
+
+      {recovery && (
+        <div className="space-y-2 rounded-sm border border-amber-200 bg-amber-50 p-3 text-sm">
+          <p>
+            Unsaved edits from this browser tab are available. Restoring will replace the current
+            editor contents; review them before saving.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            disabled={isSaving}
+            onClick={() => {
+              setForm(recovery);
+              formRef.current = recovery;
+              setRecovery(null);
+              setDirty(true);
+              dirtyRef.current = true;
+              onSaveStatusChange("unsaved");
+            }}
+          >
+            Restore edits
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSaving}
+            onClick={() => {
+              setRecovery(null);
+              if (draftKey) {
+                try {
+                  sessionStorage.removeItem(draftKey);
+                } catch {
+                  /* Ignore unavailable storage. */
+                }
+              }
+            }}
+          >
+            Discard recovery
+          </Button>
+        </div>
+      )}
+
+      <div className="min-w-0">
+        <Label htmlFor="lesson-title" className="sr-only">
+          Title
+        </Label>
+        <Input
+          id="lesson-title"
+          value={form.title}
+          onChange={(e) => patchForm((prev) => ({ ...prev, title: e.target.value }))}
+          className="border-0 bg-transparent px-0 text-xl font-bold text-slate-900 shadow-none focus-visible:ring-0"
+          placeholder="Lesson title"
+        />
+        <p className="mt-1 text-sm capitalize text-slate-500">
+          {form.learning.status}
+          {meta.hasProgress ? " · Has student progress" : ""}
+        </p>
       </div>
 
       {error && (
@@ -514,109 +617,44 @@ export function LessonEditor({
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="min-w-0 space-y-6">
-          {tab === "content" && (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Label htmlFor="lesson-title">Title</Label>
-                  <Input
-                    id="lesson-title"
-                    value={form.title}
-                    onChange={(e) =>
-                      patchForm((prev) => ({ ...prev, title: e.target.value }))
-                    }
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="lesson-slug">Slug</Label>
-                  <Input
-                    id="lesson-slug"
-                    value={form.slug}
-                    onChange={(e) =>
-                      patchForm((prev) => ({ ...prev, slug: e.target.value }))
-                    }
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <Label htmlFor="lesson-excerpt">Summary</Label>
-                  <Textarea
-                    id="lesson-excerpt"
-                    rows={2}
-                    maxLength={500}
-                    value={form.excerpt}
-                    onChange={(e) =>
-                      patchForm((prev) => ({ ...prev, excerpt: e.target.value }))
-                    }
-                  />
-                </div>
-              </div>
+      <div className="min-w-0 space-y-6">
+        {tab === "content" && (
+          <RichTextEditor
+            value={form.contentHtml}
+            jsonValue={form.contentJson}
+            onChange={({ html, json }) =>
+              patchForm((prev) => ({
+                ...prev,
+                contentHtml: html,
+                contentJson: json,
+              }))
+            }
+            courseId={courseId}
+            allowHtmlSource={allowHtmlSource}
+          />
+        )}
 
-              <div>
-                <Label>Content</Label>
-                <p className="mb-2 text-xs text-slate-500">
-                  TipTap visual editing with HTML source for migrated LearnDash markup.
-                </p>
-                <RichTextEditor
-                  value={form.contentHtml}
-                  jsonValue={form.contentJson}
-                  onChange={({ html, json }) =>
-                    patchForm((prev) => ({
-                      ...prev,
-                      contentHtml: html,
-                      contentJson: json,
-                    }))
-                  }
-                  courseId={courseId}
-                />
-              </div>
+        {tab === "video" && (
+          <LessonMediaEditor
+            courseId={courseId}
+            value={form.media}
+            onChange={(patch) =>
+              patchForm((prev) => ({
+                ...prev,
+                media: { ...prev.media, ...patch },
+              }))
+            }
+          />
+        )}
 
-              <LessonMediaEditor
-                courseId={courseId}
-                value={form.media}
-                onChange={(patch) =>
-                  patchForm((prev) => ({
-                    ...prev,
-                    media: { ...prev.media, ...patch },
-                  }))
-                }
-              />
-            </>
-          )}
-
-          {tab === "resources" && (
-            <LessonResourcesEditor
-              courseId={courseId}
-              lessonId={lessonId}
-              resources={resources}
-              onChanged={() => void reloadResources()}
-            />
-          )}
-          {tab === "settings" && <div className="lg:hidden">{settingsPanel}</div>}
-
-          {tab === "history" && (
-            <div className="rounded-sm border border-[var(--border)] bg-white p-6">
-              <h3 className="text-sm font-semibold text-slate-900">Version history</h3>
-              <p className="mt-2 text-sm text-slate-500">
-                Lesson revisions are planned for a later phase. Autosave does not create revision
-                snapshots.
-              </p>
-            </div>
-          )}
-
-          {tab === "settings" && (
-            <div className="hidden lg:block">
-              <p className="text-sm text-slate-500">
-                Use the right panel for publishing, learning, drip, and migration metadata.
-              </p>
-            </div>
-          )}
-        </div>
-
-        <aside className="hidden rounded-sm border border-[var(--border)] bg-slate-50 p-4 lg:block">
-          {settingsPanel}
-        </aside>
+        {tab === "resources" && (
+          <LessonResourcesEditor
+            courseId={courseId}
+            lessonId={lessonId}
+            resources={resources}
+            onChanged={() => void reloadResources()}
+          />
+        )}
       </div>
 
       <Sheet
@@ -624,6 +662,7 @@ export function LessonEditor({
         onOpenChange={setSettingsOpen}
         title="Lesson settings"
         side="right"
+        mobileOnly={false}
       >
         {settingsPanel}
       </Sheet>

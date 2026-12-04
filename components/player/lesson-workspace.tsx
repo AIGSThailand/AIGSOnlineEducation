@@ -3,10 +3,7 @@
 import { LessonVideo } from "@/components/courses/lesson-video";
 import { RichContent } from "@/components/courses/rich-content";
 import type { LessonResourceItem } from "@/components/courses/lesson-resources-list";
-import {
-  LessonSidePanels,
-  lessonSidePanelsAvailable,
-} from "@/components/player/lesson-side-panels";
+import { lessonSidePanelsAvailable } from "@/components/player/lesson-side-panels";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
@@ -23,6 +20,8 @@ interface LessonWorkspaceProps {
   contentHtml?: string | null;
   contentFallback?: string;
   resources?: LessonResourceItem[];
+  /** Kept for callers; tools live in CoursePlayer right rail / mobile sheet. */
+  tutor?: { courseId: string; lessonId: string } | null;
   /** When false, only render center column (quiz / locked messages). */
   showMediaChrome?: boolean;
   children?: ReactNode;
@@ -30,21 +29,18 @@ interface LessonWorkspaceProps {
 }
 
 /**
- * Center lesson body: video → title context lives in CoursePlayer header;
- * supplementary HTML + mobile transcript/files tabs under the video.
- * Desktop right rail is rendered by CoursePlayer when panels have content.
+ * Center lesson body only: video → notes.
+ * Tools (transcript / resources / ask) render in CoursePlayer’s right rail or mobile sheet.
  */
 export function LessonWorkspace({
   media,
   contentHtml,
   contentFallback = "No supplementary notes for this lesson.",
-  resources = [],
   showMediaChrome = true,
   children,
   className,
 }: LessonWorkspaceProps) {
   const hasVideo = Boolean(media.videoUrl?.trim());
-  const panelsOnMobile = lessonSidePanelsAvailable(media.transcript, resources);
 
   return (
     <div className={cn("space-y-6", className)}>
@@ -61,16 +57,6 @@ export function LessonWorkspace({
 
       {showMediaChrome ? (
         <RichContent html={contentHtml} fallback={contentFallback} />
-      ) : null}
-
-      {showMediaChrome && panelsOnMobile ? (
-        <div className="xl:hidden">
-          <LessonSidePanels
-            transcript={media.transcript}
-            resources={resources}
-            variant="stack"
-          />
-        </div>
       ) : null}
     </div>
   );

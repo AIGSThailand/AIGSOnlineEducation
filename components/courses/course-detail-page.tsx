@@ -1,4 +1,4 @@
-import { getPublicPrice } from "@/lib/stripe/public-price";
+import { getPublicPriceDetails } from "@/lib/stripe/public-price";
 import { CoursePrice } from "@/components/public/course-price";
 import { CourseContentsNav } from "@/components/courses/course-contents-nav";
 import { notFound } from "next/navigation";
@@ -15,7 +15,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BuyCourseButton } from "@/components/stripe/buy-course-button";
 import { RichContent } from "@/components/courses/rich-content";
-import { BookOpen, CheckCircle, Clock, PlayCircle, Lock, ChevronDown } from "lucide-react";
+import { BookOpen, CheckCircle, Clock, Eye, Lock, ChevronDown } from "lucide-react";
 import type { Database } from "@/types/database.types";
 
 type CourseRow = Database["public"]["Tables"]["courses"]["Row"];
@@ -79,7 +79,8 @@ export default async function CourseDetailPage({
     notFound();
   }
 
-  const price = await getPublicPrice(course.stripe_price_id);
+  const priceDetails = await getPublicPriceDetails(course.stripe_price_id);
+  const price = priceDetails?.formatted ?? null;
   const syllabus = await getCourseSyllabus(courseId, supabase);
   const previewLessonIds = new Set(await getPublicPreviewIds(courseId, supabase));
   const { modules, lessonCount, firstLessonId } = syllabus;
@@ -169,7 +170,7 @@ export default async function CourseDetailPage({
               href="#curriculum"
               className="flex items-center gap-2 font-bold text-white underline underline-offset-4"
             >
-              <PlayCircle className="h-4 w-4" />
+              <Eye className="h-4 w-4" />
               Free lesson previews
             </a>
           )}
@@ -329,6 +330,8 @@ export default async function CourseDetailPage({
                       courseId={course.id}
                       courseTitle={course.title}
                       priceId={course.stripe_price_id}
+                      currency={priceDetails?.currency}
+                      currencies={priceDetails?.options}
                       label="Enroll Now"
                       className="w-full rounded-sm font-bold shadow-none"
                     />

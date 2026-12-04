@@ -2,14 +2,18 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { List, X } from "lucide-react";
+import { List, PanelRight, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PlayerSidebar } from "./player-sidebar";
 import { PlayerNav } from "./player-nav";
 import { PlayerCompleteButton } from "./player-complete-button";
 import {
   LessonSidePanels,
+  LessonToolsRail,
+  defaultLessonToolTab,
   lessonSidePanelsAvailable,
+  type LessonNotesTarget,
+  type LessonQaTarget,
 } from "./lesson-side-panels";
 import { adjacentSteps } from "@/features/player/build-player";
 import type { CoursePlayerData, PlayerStep } from "@/features/player/types";
@@ -24,6 +28,12 @@ interface CoursePlayerProps {
   /** Optional right-rail / mobile panel data (lessons only). */
   transcript?: string | null;
   resources?: LessonResourceItem[];
+  /** Lesson tutor Ask tab (enrolled/staff only; omitted in preview). */
+  tutor?: LessonNotesTarget | null;
+  /** Private notes tool */
+  notes?: LessonNotesTarget | null;
+  /** Instructor Q&A + bookmark tool */
+  qa?: LessonQaTarget | null;
   children: ReactNode;
 }
 
@@ -35,21 +45,31 @@ export function CoursePlayer({
   previewMode = false,
   transcript,
   resources,
+  tutor = null,
+  notes = null,
+  qa = null,
   children,
 }: CoursePlayerProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
+    setToolsOpen(false);
   }, [current.key]);
+
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !toolsOpen) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        setToolsOpen(false);
+      }
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [menuOpen]);
+  }, [menuOpen, toolsOpen]);
 
   const completedSet = new Set(player.completedKeys);
   const lockedSet = new Set(lockedKeys);
@@ -59,7 +79,15 @@ export function CoursePlayer({
   const percent = total === 0 ? 0 : Math.round((completedCount / total) * 100);
   const isCompleted = completedSet.has(current.key);
   const nextLocked = next ? lockedSet.has(next.key) : false;
-  const showRightRail = lessonSidePanelsAvailable(transcript, resources);
+  const showTools = lessonSidePanelsAvailable(
+    transcript,
+    resources,
+    Boolean(tutor),
+    Boolean(notes),
+    Boolean(qa)
+  );
+  const mobileDefaultTab =
+    defaultLessonToolTab({ transcript, resources, notes, qa, tutor }) || undefined;
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -95,13 +123,51 @@ export function CoursePlayer({
         </div>
       ) : null}
 
+      {toolsOpen && showTools ? (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            className="bg-[var(--brand-dark)]/40 absolute inset-0"
+            aria-label="Close tools"
+            onClick={() => setToolsOpen(false)}
+          />
+          <div className="absolute inset-y-0 right-0 z-50 flex w-[min(100%,22rem)] flex-col bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-3 py-2.5">
+              <p className="text-sm font-bold text-[var(--text-primary)]">Lesson tools</p>
+              <button
+                type="button"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--border)]"
+                onClick={() => setToolsOpen(false)}
+                aria-label="Close tools"
+              >
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <LessonSidePanels
+                transcript={transcript}
+                resources={resources}
+                tutor={tutor}
+                notes={notes}
+                qa={qa}
+                defaultTab={mobileDefaultTab}
+                className="h-full rounded-none border-0"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="shrink-0 border-b border-[var(--border)] bg-white">
           <div className="flex items-center gap-3 px-3 py-2.5 sm:px-5">
             <button
               type="button"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--border)] lg:hidden"
-              onClick={() => setMenuOpen(true)}
+              onClick={() => {
+                setToolsOpen(false);
+                setMenuOpen(true);
+              }}
               aria-label="Open syllabus"
             >
               <List className="h-5 w-5" aria-hidden />
@@ -144,6 +210,21 @@ export function CoursePlayer({
                 current={current}
                 completed={isCompleted}
               />
+            ) : null}
+
+            {showTools ? (
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-[var(--border)] px-3 text-sm font-bold text-[var(--text-primary)] lg:hidden"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setToolsOpen(true);
+                }}
+                aria-label="Open lesson tools"
+              >
+                <PanelRight className="h-5 w-5" aria-hidden />
+                <span className="hidden sm:inline">Tools</span>
+              </button>
             ) : null}
 
             {menuOpen ? (
@@ -213,13 +294,15 @@ export function CoursePlayer({
             </div>
           </div>
 
-          {showRightRail ? (
-            <div className="hidden w-[20rem] shrink-0 overflow-hidden xl:flex 2xl:w-[22rem]">
-              <LessonSidePanels
+          {showTools ? (
+            <div className="hidden h-full shrink-0 lg:flex">
+              <LessonToolsRail
                 transcript={transcript}
                 resources={resources}
-                variant="rail"
-                className="w-full"
+                tutor={tutor}
+                notes={notes}
+                qa={qa}
+                resetKey={current.key}
               />
             </div>
           ) : null}

@@ -5,6 +5,10 @@ import {
   materializeGroupCourseEnrollments,
 } from "@/features/groups/materialize";
 import { getGroupCourseIdsAdmin } from "@/features/groups/queries";
+import {
+  attachEnrollmentToOrder,
+  markOrderPaidFromCheckoutSession,
+} from "@/features/orders/from-checkout";
 import type Stripe from "stripe";
 
 export type EnrollFromCheckoutResult =
@@ -204,6 +208,7 @@ export async function enrollStudentFromGroupCheckoutSession(
 /**
  * Server-side fulfillment after Checkout redirect.
  * Verifies the session with Stripe (never trusts the browser alone).
+ * Marks the order paid (idempotent), then enrolls.
  */
 export async function fulfillCheckoutSessionForUser(
   sessionId: string,
@@ -235,8 +240,45 @@ export async function fulfillCheckoutSessionForUser(
   }
 
   if (groupId) {
+    const orderResult = await markOrderPaidFromCheckoutSession({
+      session,
+      userId,
+      groupId,
+      courseId: null,
+    });
+    if (!orderResult.ok) {
+      console.error(`[Stripe Fulfill] Order upsert failed for ${session.id}: ${orderResult.error}`);
+    }
     return enrollStudentFromGroupCheckoutSession(session, { userId, groupId });
   }
 
-  return enrollStudentFromCheckoutSession(session, { userId, courseId: courseId ?? undefined });
+  const orderResult = await markOrderPaidFromCheckoutSession({
+    session,
+    userId,
+    courseId: courseId ?? null,
+    groupId: null,
+  });
+  if (!orderResult.ok) {
+    console.error(`[Stripe Fulfill] Order upsert failed for ${session.id}: ${orderResult.error}`);
+  }
+
+  const enrollResult = await enrollStudentFromCheckoutSession(session, {
+    userId,
+    courseId: courseId ?? undefined,
+  });
+
+  if (enrollResult.ok && enrollResult.kind === "course" && orderResult.ok) {
+    const adminClient = createAdminClient();
+    const { data: enrollment } = await adminClient
+      .from("enrollments")
+      .select("id")
+      .eq("student_id", enrollResult.userId)
+      .eq("course_id", enrollResult.courseId)
+      .maybeSingle<{ id: string }>();
+    if (enrollment?.id) {
+      await attachEnrollmentToOrder(orderResult.order.id, enrollment.id);
+    }
+  }
+
+  return enrollResult;
 }

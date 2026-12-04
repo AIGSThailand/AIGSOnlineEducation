@@ -10,9 +10,21 @@ interface SheetProps {
   title: string;
   children: React.ReactNode;
   side?: "left" | "right";
+  /**
+   * When true (default), sheet only shows below the `lg` breakpoint (mobile drawer).
+   * Set false for desktop drawers (e.g. lesson settings).
+   */
+  mobileOnly?: boolean;
 }
 
-export function Sheet({ open, onOpenChange, title, children, side = "left" }: SheetProps) {
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  children,
+  side = "left",
+  mobileOnly = true,
+}: SheetProps) {
   React.useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
@@ -29,13 +41,14 @@ export function Sheet({ open, onOpenChange, title, children, side = "left" }: Sh
   return (
     <>
       <div
-        className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+        className={cn("fixed inset-0 z-40 bg-black/40", mobileOnly && "lg:hidden")}
         onClick={() => onOpenChange(false)}
         aria-hidden="true"
       />
       <aside
         className={cn(
-          "fixed inset-y-0 z-50 flex w-[min(100%,320px)] flex-col border-slate-200 bg-white shadow-xl lg:hidden",
+          "fixed inset-y-0 z-50 flex w-[min(100%,22rem)] flex-col border-slate-200 bg-white shadow-xl",
+          mobileOnly && "lg:hidden",
           side === "left" ? "left-0 border-r" : "right-0 border-l"
         )}
         role="dialog"

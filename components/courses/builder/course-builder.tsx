@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { BuilderHeader } from "./builder-header";
 import { CourseStructure, type SelectedItem } from "./course-structure";
@@ -10,6 +11,7 @@ import { CourseSettings } from "./course-settings";
 import { PublishDialog } from "./publish-dialog";
 import { ArchiveDialog } from "./archive-dialog";
 import { DeleteItemDialog } from "./delete-item-dialog";
+import { cn } from "@/lib/utils";
 import {
   createLessonAction,
   createModuleAction,
@@ -58,9 +60,11 @@ export function CourseBuilder({
   const [navigationNotice, setNavigationNotice] = useState("");
   const [saveSignal, setSaveSignal] = useState(0);
   const [structureOpen, setStructureOpen] = useState(false);
+  const [structureCollapsed, setStructureCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const focusOnItem = selected.type !== "course";
   const [deleteTarget, setDeleteTarget] = useState<
     { kind: "section"; id: string } | { kind: "lesson"; id: string } | null
   >(null);
@@ -289,39 +293,79 @@ export function CourseBuilder({
         onSave={triggerSave}
         onOpenStructure={() => setStructureOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
+        alwaysShowSettings={focusOnItem}
         canPublish={data.permissions.canPublish}
       />
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="hidden w-72 shrink-0 border-r border-[var(--border)] bg-white lg:block">
-          <CourseStructure {...structureProps} />
+        <aside
+          className={cn(
+            "hidden shrink-0 border-r border-[var(--border)] bg-white lg:flex lg:flex-col",
+            structureCollapsed ? "w-12" : "w-72"
+          )}
+        >
+          {structureCollapsed ? (
+            <div className="flex flex-1 flex-col items-center gap-2 py-3">
+              <button
+                type="button"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-sm text-slate-600 hover:bg-slate-100"
+                onClick={() => setStructureCollapsed(false)}
+                aria-label="Expand curriculum"
+                title="Expand curriculum"
+              >
+                <PanelLeftOpen className="h-5 w-5" />
+              </button>
+            </div>
+          ) : (
+            <div className="relative min-h-0 flex-1">
+              <button
+                type="button"
+                className="absolute right-2 top-2 z-10 inline-flex min-h-9 min-w-9 items-center justify-center rounded-sm bg-white text-slate-500 shadow-sm hover:bg-slate-100 hover:text-slate-800"
+                onClick={() => setStructureCollapsed(true)}
+                aria-label="Collapse curriculum"
+                title="Collapse curriculum"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+              <div className="h-full overflow-y-auto">
+                <CourseStructure {...structureProps} />
+              </div>
+            </div>
+          )}
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-y-auto p-6 lg:p-8">
-          <div className="mx-auto max-w-3xl">
-            {navigationNotice && <p role="alert" className="mb-4 rounded-sm bg-amber-50 p-3 text-sm text-amber-900">{navigationNotice}</p>}
+        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className={cn("mx-auto", focusOnItem ? "max-w-5xl" : "max-w-3xl")}>
+            {navigationNotice && (
+              <p role="alert" className="mb-4 rounded-sm bg-amber-50 p-3 text-sm text-amber-900">
+                {navigationNotice}
+              </p>
+            )}
             <ContentEditor
               data={data}
               selected={selected}
               onSaveStatusChange={setEditorSaveStatus}
               saveSignal={saveSignal}
+              onBackToCourse={() => handleSelect({ type: "course" })}
             />
           </div>
         </main>
 
-        <aside className="hidden w-80 shrink-0 border-l border-[var(--border)] bg-white xl:block">
-          <div className="h-full overflow-y-auto p-6">
-            <CourseSettings
-              course={data.course}
-              instructors={data.instructors}
-              isAdmin={isAdmin}
-              permissions={data.permissions}
-              onSaveStatusChange={setSettingsSaveStatus}
-              onPublish={() => setPublishOpen(true)}
-              onArchive={() => setArchiveOpen(true)}
-            />
-          </div>
-        </aside>
+        {!focusOnItem ? (
+          <aside className="hidden w-80 shrink-0 border-l border-[var(--border)] bg-white xl:block">
+            <div className="h-full overflow-y-auto p-6">
+              <CourseSettings
+                course={data.course}
+                instructors={data.instructors}
+                isAdmin={isAdmin}
+                permissions={data.permissions}
+                onSaveStatusChange={setSettingsSaveStatus}
+                onPublish={() => setPublishOpen(true)}
+                onArchive={() => setArchiveOpen(true)}
+              />
+            </div>
+          </aside>
+        ) : null}
       </div>
 
       <Sheet open={structureOpen} onOpenChange={setStructureOpen} title="Curriculum">
