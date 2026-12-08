@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import {
   Check,
@@ -138,6 +139,7 @@ export function PlayerSidebar({
   lockedKeys,
   onNavigate,
 }: PlayerSidebarProps) {
+  const t = useTranslations("Player");
   const currentSectionId = sections.find((section) =>
     section.items.some(
       (item) => item.key === currentKey || item.children.some((c) => c.key === currentKey)
@@ -175,7 +177,7 @@ export function PlayerSidebar({
         className="border-b border-[var(--border)] px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
         onClick={onNavigate}
       >
-        ← My Learning
+        ← {t("myLearning")}
       </Link>
 
       <div className="flex-1 overflow-y-auto px-3 py-4">

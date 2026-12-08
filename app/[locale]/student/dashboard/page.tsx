@@ -12,11 +12,13 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { ResumeLearning } from "@/components/dashboard/resume-learning";
 import { CourseCard } from "@/components/courses/course-card";
 import { BookOpen, CheckCircle, Award } from "lucide-react";
-import Link from "next/link";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import type { CourseWithInstructors } from "@/types/lms.types";
 
 interface StudentDashboardPageProps {
+  params: { locale: string };
   searchParams?: {
     session_id?: string;
     success?: string;
@@ -24,7 +26,13 @@ interface StudentDashboardPageProps {
   };
 }
 
-export default async function StudentDashboardPage({ searchParams }: StudentDashboardPageProps) {
+export default async function StudentDashboardPage({
+  params,
+  searchParams,
+}: StudentDashboardPageProps) {
+  setRequestLocale(params.locale);
+  const t = await getTranslations("Student");
+  const tPublic = await getTranslations("Public");
   const user = await getCurrentUser();
   const supabase = await createClient();
 
@@ -158,15 +166,15 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand-700">
-            Your AIGS learning space
+            {t("learningSpace")}
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{t("dashboardTitle")}</h1>
           <p className="mt-2 text-sm text-slate-500">
-            Take the next step in your gemology journey.
+            {t("dashboardSubtitle")}
           </p>
         </div>
         <Link href="/courses">
-          <Button variant="outline">Browse Catalog</Button>
+          <Button variant="outline">{tPublic("browseCatalog")}</Button>
         </Link>
       </div>
 
@@ -189,33 +197,33 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          title="Enrolled Courses"
+          title={t("enrolledCourses")}
           value={activeCourses.length}
-          description="Active learning paths"
+          description={t("activeLearningPaths")}
           icon={BookOpen}
         />
         <StatCard
-          title="Learning steps"
+          title={t("learningSteps")}
           value={completedStepsCount}
-          description="Steps completed across courses"
+          description={t("stepsCompleted")}
           icon={CheckCircle}
         />
         <StatCard
-          title="Certificates"
+          title={t("certificates")}
           value={certificateCount}
-          description="Earned credentials"
+          description={t("earnedCredentials")}
           icon={Award}
         />
       </div>
 
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-slate-900">Your courses</h2>
+          <h2 className="text-xl font-semibold text-slate-900">{t("yourCourses")}</h2>
           <Link
             href="/student/courses"
             className="text-sm font-semibold text-brand-600 hover:text-brand-500"
           >
-            View all courses →
+            {t("viewAllCourses")}
           </Link>
         </div>
 
@@ -237,12 +245,12 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
           </div>
         ) : (
           <Card className="py-10 text-center">
-            <CardTitle className="mb-2">No active course enrollments</CardTitle>
+            <CardTitle className="mb-2">{t("noActiveEnrollments")}</CardTitle>
             <p className="mb-6 text-sm text-slate-500">
-              Browse our catalog of professional courses to begin learning today.
+              {t("emptyDashboardHint")}
             </p>
             <Link href="/courses">
-              <Button>Browse All Courses</Button>
+              <Button>{t("browseAllCourses")}</Button>
             </Link>
           </Card>
         )}

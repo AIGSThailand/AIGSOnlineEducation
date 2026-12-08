@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
 import { registerAction } from "@/lib/auth/actions";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 
 export function RegisterForm() {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect");
@@ -73,11 +75,13 @@ export function RegisterForm() {
 
   return (
     <div className="space-y-4">
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("signUpTitle")}</h1>
+
       {errorMessage && (
         <Alert variant="error" title="Registration Error">
           {errorMessage}{" "}
           <Link href={loginHref} className="font-semibold underline">
-            Sign in
+            {t("signInTitle")}
           </Link>
         </Alert>
       )}
@@ -101,13 +105,13 @@ export function RegisterForm() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="firstName" required>
-              First name
+              {t("firstName")}
             </Label>
             <Input id="firstName" name="firstName" placeholder="Jane" required />
           </div>
           <div>
             <Label htmlFor="lastName" required>
-              Last name
+              {t("lastName")}
             </Label>
             <Input id="lastName" name="lastName" placeholder="Doe" required />
           </div>
@@ -115,7 +119,7 @@ export function RegisterForm() {
 
         <div>
           <Label htmlFor="email" required>
-            Email address
+            {t("email")}
           </Label>
           <Input
             id="email"
@@ -129,7 +133,7 @@ export function RegisterForm() {
 
         <div>
           <Label htmlFor="password" required>
-            Password
+            {t("password")}
           </Label>
           <Input
             id="password"
@@ -142,17 +146,17 @@ export function RegisterForm() {
         </div>
 
         <Button type="submit" className="w-full" isLoading={isLoading}>
-          Create Account
+          {t("signUpTitle")}
         </Button>
       </form>
 
       <p className="border-t border-[var(--border)] pt-6 text-sm leading-6 text-[var(--text-secondary)]">
-        Already have an account?{" "}
+        {t("haveAccount")}{" "}
         <Link
           href={loginHref}
           className="font-bold text-brand-700 underline underline-offset-4 hover:text-brand-800"
         >
-          Sign in
+          {t("signInTitle")}
         </Link>
       </p>
     </div>

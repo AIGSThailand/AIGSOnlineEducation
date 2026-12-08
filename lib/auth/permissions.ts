@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import type { UserProfile, AuthSessionUser } from "@/types/auth.types";
 import type { UserRole } from "@/types/database.types";
 
@@ -39,7 +40,9 @@ export async function requireAuth(): Promise<AuthSessionUser> {
   const authUser = await getCurrentUser();
 
   if (!authUser) {
-    redirect("/login");
+    const locale = await getLocale();
+    redirect({ href: "/login", locale });
+    throw new Error("Unauthorized");
   }
 
   return authUser;
@@ -53,7 +56,9 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<AuthSession
   const role = authUser.profile?.role;
 
   if (!role || !allowedRoles.includes(role)) {
-    redirect("/login?error=unauthorized");
+    const locale = await getLocale();
+    redirect({ href: "/login?error=unauthorized", locale });
+    throw new Error("Forbidden");
   }
 
   return authUser;

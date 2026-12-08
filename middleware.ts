@@ -1,8 +1,20 @@
+import createMiddleware from "next-intl/middleware";
 import { type NextRequest } from "next/server";
+import { routing } from "@/i18n/routing";
 import { updateSession } from "@/lib/supabase/middleware";
 
+const handleI18nRouting = createMiddleware(routing);
+
 export async function middleware(request: NextRequest) {
-  return await updateSession(request);
+  const pathname = request.nextUrl.pathname;
+
+  // Keep API routes and the mobile OAuth bridge outside locale routing.
+  if (pathname.startsWith("/api") || pathname.startsWith("/auth/mobile")) {
+    return updateSession(request);
+  }
+
+  const response = handleI18nRouting(request);
+  return updateSession(request, response);
 }
 
 export const config = {

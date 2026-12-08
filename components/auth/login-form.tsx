@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
 import { loginAction } from "@/lib/auth/actions";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 
 export function LoginForm() {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect");
@@ -54,6 +56,8 @@ export function LoginForm() {
 
   return (
     <div className="space-y-4">
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("signInTitle")}</h1>
+
       {infoMessage && (
         <Alert variant="info" title={alreadyParam === "1" ? "Account exists" : "Welcome"}>
           {infoMessage}
@@ -75,55 +79,55 @@ export function LoginForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <Label htmlFor="email" required>
-          Email address
-        </Label>
-        <Input
-          id="email"
-          name="email"
-          type="email"
-          placeholder="name@example.com"
-          autoComplete="email"
-          defaultValue={emailParam}
-          required
-        />
-      </div>
-
-      <div>
-        <div className="mb-1.5 flex items-center justify-between">
-          <Label htmlFor="password" required className="mb-0">
-            Password
+        <div>
+          <Label htmlFor="email" required>
+            {t("email")}
           </Label>
-          <Link
-            href="/forgot-password"
-            className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400"
-          >
-            Forgot password?
-          </Link>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="name@example.com"
+            autoComplete="email"
+            defaultValue={emailParam}
+            required
+          />
         </div>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          placeholder="••••••••"
-          autoComplete="current-password"
-          required
-        />
-      </div>
 
-      <Button type="submit" className="w-full" isLoading={isLoading}>
-        Sign In
-      </Button>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <Label htmlFor="password" required className="mb-0">
+              {t("password")}
+            </Label>
+            <Link
+              href="/forgot-password"
+              className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400"
+            >
+              {t("forgotPassword")}
+            </Link>
+          </div>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="••••••••"
+            autoComplete="current-password"
+            required
+          />
+        </div>
+
+        <Button type="submit" className="w-full" isLoading={isLoading}>
+          {t("signInTitle")}
+        </Button>
       </form>
 
       <p className="border-t border-[var(--border)] pt-6 text-sm leading-6 text-[var(--text-secondary)]">
-        Don&apos;t have an account?{" "}
+        {t("noAccount")}{" "}
         <Link
           href={registerHref}
           className="font-bold text-brand-700 underline underline-offset-4 hover:text-brand-800"
         >
-          Sign up
+          {t("signUp")}
         </Link>
       </p>
     </div>

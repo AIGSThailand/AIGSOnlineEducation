@@ -3,11 +3,14 @@ import { getCurrentUser } from "@/lib/auth/permissions";
 import { getCourseResumeCta } from "@/features/player/resume";
 import { CourseCard } from "@/components/courses/course-card";
 import { Card, CardTitle } from "@/components/ui/card";
-import Link from "next/link";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import type { CourseWithInstructors } from "@/types/lms.types";
 
-export default async function StudentCoursesPage() {
+export default async function StudentCoursesPage({ params }: { params: { locale: string } }) {
+  setRequestLocale(params.locale);
+  const t = await getTranslations("Student");
   const user = await getCurrentUser();
   const supabase = await createClient();
 
@@ -85,17 +88,17 @@ export default async function StudentCoursesPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Learning</h1>
-          <p className="text-sm text-slate-500">Access your curriculum and video lessons</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("myLearningTitle")}</h1>
+          <p className="text-sm text-slate-500">{t("myLearningSubtitle")}</p>
         </div>
         <Link href="/courses">
-          <Button variant="outline">Explore New Courses</Button>
+          <Button variant="outline">{t("exploreNewCourses")}</Button>
         </Link>
       </div>
 
       {active.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-slate-900">Active courses</h2>
+          <h2 className="text-lg font-semibold text-slate-900">{t("activeCourses")}</h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {active.map(({ course, badge }) => {
               const resume = courseResumeById.get(course.id);
@@ -115,19 +118,19 @@ export default async function StudentCoursesPage() {
         </section>
       ) : (
         <Card className="py-12 text-center">
-          <CardTitle className="mb-2">No active courses yet</CardTitle>
+          <CardTitle className="mb-2">{t("noActiveCourses")}</CardTitle>
           <p className="mb-6 text-sm text-slate-500">
-            Explore gemstone identification, grading, and gemological practice.
+            {t("emptyCoursesHint")}
           </p>
           <Link href="/courses">
-            <Button>Explore Course Catalog</Button>
+            <Button>{t("exploreCatalogCta")}</Button>
           </Link>
         </Card>
       )}
 
       {inactive.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-slate-900">Past enrollments</h2>
+          <h2 className="text-lg font-semibold text-slate-900">{t("pastEnrollments")}</h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {inactive.map(({ course, badge }) => (
               <CourseCard
@@ -136,7 +139,7 @@ export default async function StudentCoursesPage() {
                 isEnrolled
                 enrollmentBadge={badge}
                 continueHref={`/courses/${course.id}`}
-                continueLabel="View course"
+                continueLabel={t("viewCourse")}
               />
             ))}
           </div>

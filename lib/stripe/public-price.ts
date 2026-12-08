@@ -35,9 +35,11 @@ export type PublicPriceDetails = {
   options: PublicPriceOption[];
 };
 
-function formatAmount(unitAmount: number, currencyUpper: string): string {
+function formatAmount(unitAmount: number, currencyUpper: string, locale = "en"): string {
   const divisor = ZERO_DECIMAL.has(currencyUpper) ? 1 : 100;
-  return new Intl.NumberFormat("en-US", {
+  // Lazy import avoided — mirror format-money Intl locale map.
+  const intlLocale = locale === "th" ? "th-TH" : locale === "zh" ? "zh-CN" : "en-US";
+  return new Intl.NumberFormat(intlLocale, {
     style: "currency",
     currency: currencyUpper,
     currencyDisplay: "code",

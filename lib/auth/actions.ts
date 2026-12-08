@@ -14,7 +14,8 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
 } from "@/lib/validations/auth";
-import { redirect } from "next/navigation";
+import { redirect as nextRedirect } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
 import type { UserRole } from "@/types/database.types";
 import type { AuthActionResult } from "@/types/auth.types";
 
@@ -346,7 +347,7 @@ export async function signInWithGoogleAction(formData?: FormData): Promise<AuthA
     return { success: false, error: "Could not start Google sign-in." };
   }
 
-  redirect(data.url);
+  nextRedirect(data.url);
 }
 
 /**
@@ -355,5 +356,7 @@ export async function signInWithGoogleAction(formData?: FormData): Promise<AuthA
 export async function logoutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/login");
+  const { getLocale } = await import("next-intl/server");
+  const locale = await getLocale();
+  redirect({ href: "/login", locale });
 }
