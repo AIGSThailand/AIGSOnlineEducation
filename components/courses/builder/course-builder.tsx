@@ -334,8 +334,13 @@ export function CourseBuilder({
           )}
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className={cn("mx-auto", focusOnItem ? "max-w-5xl" : "max-w-3xl")}>
+        <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div
+            className={cn(
+              "mx-auto w-full min-w-0",
+              focusOnItem ? "max-w-5xl" : "max-w-3xl"
+            )}
+          >
             {navigationNotice && (
               <p role="alert" className="mb-4 rounded-sm bg-amber-50 p-3 text-sm text-amber-900">
                 {navigationNotice}
@@ -378,7 +383,13 @@ export function CourseBuilder({
         />
       </Sheet>
 
-      <Sheet open={settingsOpen} onOpenChange={setSettingsOpen} title="Settings" side="right">
+      <Sheet
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        title="Course settings"
+        side="right"
+        mobileOnly={false}
+      >
         <CourseSettings
           course={data.course}
           instructors={data.instructors}

@@ -6,17 +6,25 @@ import { formatStripeAmount } from "@/lib/stripe/format-money";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
 import { ContinuePaymentButton } from "@/components/orders/continue-payment-button";
+import { OrderLearningCta } from "@/components/orders/order-learning-cta";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 interface PageProps {
   params: { orderId: string };
+  searchParams?: {
+    pay_error?: string;
+    pay?: string;
+  };
 }
 
-export default async function StudentOrderDetailPage({ params }: PageProps) {
+export default async function StudentOrderDetailPage({ params, searchParams }: PageProps) {
   const user = await requireAuth();
   const order = await getOrderForUser(params.orderId, user.id);
   if (!order) notFound();
+
+  const payError = searchParams?.pay_error?.trim() || null;
+  const alreadyPaidNotice = searchParams?.pay === "already_paid";
 
   return (
     <div className="space-y-6">
@@ -31,6 +39,24 @@ export default async function StudentOrderDetailPage({ params }: PageProps) {
           {formatStripeAmount(order.amountTotal, order.currency)}
         </p>
       </div>
+
+      {payError ? (
+        <p className="rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          {payError}
+        </p>
+      ) : null}
+
+      {order.status === "paid" || alreadyPaidNotice ? (
+        <OrderLearningCta
+          status="paid"
+          courseId={order.courseId}
+          groupId={order.groupId}
+          courseTitle={order.courseTitle}
+          groupName={order.groupName}
+          size="md"
+          showPaidBanner={alreadyPaidNotice}
+        />
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -51,14 +77,14 @@ export default async function StudentOrderDetailPage({ params }: PageProps) {
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-2">
             <ContinuePaymentButton orderId={order.id} status={order.status} size="md" />
-            {order.courseId ? (
+            {order.status !== "paid" && order.courseId ? (
               <Link href={`/courses/${order.courseId}`}>
                 <Button variant="outline" size="sm">
                   View course
                 </Button>
               </Link>
             ) : null}
-            {order.groupId ? (
+            {order.status !== "paid" && order.groupId ? (
               <Link href={`/bundles/${order.groupId}`}>
                 <Button variant="outline" size="sm">
                   View bundle

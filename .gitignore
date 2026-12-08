@@ -3,6 +3,14 @@
 /.pnp
 .pnp.js
 
+# Expo / React Native (mobile/)
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/.env
+mobile/.env*.local
+
 # Testing
 /coverage
 

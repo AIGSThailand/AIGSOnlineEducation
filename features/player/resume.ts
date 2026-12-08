@@ -1,4 +1,5 @@
 import { lockedStepKeys } from "./build-player";
+import { getCoursePlayerData } from "./queries";
 import type { CoursePlayerData } from "./types";
 
 export function getLearningResume(player: CoursePlayerData) {
@@ -17,5 +18,32 @@ export function getLearningResume(player: CoursePlayerData) {
     total: player.flatSteps.length,
     percent: player.flatSteps.length ? Math.round((done / player.flatSteps.length) * 100) : 0,
     finished: player.flatSteps.length > 0 && done === player.flatSteps.length,
+  };
+}
+
+export type CourseResumeCta = {
+  href: string;
+  label: string;
+  percent: number;
+  nextTitle: string | null;
+};
+
+/** Shared Continue / Start / Review CTA for enrolled learners. */
+export async function getCourseResumeCta(
+  courseId: string,
+  studentId: string
+): Promise<CourseResumeCta | null> {
+  const player = await getCoursePlayerData(courseId, studentId);
+  if (!player) return null;
+  const resume = getLearningResume(player);
+  return {
+    href: resume.next?.href || `/courses/${courseId}`,
+    label: resume.finished
+      ? "Review course"
+      : resume.completed > 0
+        ? "Continue learning"
+        : "Start learning",
+    percent: resume.percent,
+    nextTitle: resume.next?.title ?? null,
   };
 }

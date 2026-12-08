@@ -17,6 +17,7 @@ import {
 import { LessonTutorPanel } from "@/components/player/lesson-tutor-panel";
 import { LessonNotes } from "@/components/player/lesson-notes";
 import { LessonTools } from "@/components/player/lesson-tools";
+import { LessonTranscript } from "@/components/player/lesson-transcript";
 
 export type LessonSidePanelTab = "transcript" | "files" | "notes" | "qa" | "ask";
 
@@ -115,11 +116,7 @@ function LessonToolBody({
     return <LessonTutorPanel courseId={tutor.courseId} lessonId={tutor.lessonId} />;
   }
   if (active === "transcript" && hasTranscript(transcript)) {
-    return (
-      <div className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-primary)]">
-        {transcript!.trim()}
-      </div>
-    );
+    return <LessonTranscript transcript={transcript!.trim()} />;
   }
   if (active === "files" && hasFiles(resources)) {
     return (

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { loginAction } from "@/lib/auth/actions";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,7 +50,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="space-y-4">
       {infoMessage && (
         <Alert variant="info" title={alreadyParam === "1" ? "Account exists" : "Welcome"}>
           {infoMessage}
@@ -62,6 +63,15 @@ export function LoginForm() {
         </Alert>
       )}
 
+      <GoogleSignInButton next={redirectParam} />
+
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-[var(--border)]" />
+        <span className="text-xs uppercase tracking-wide text-[var(--text-secondary)]">or email</span>
+        <div className="h-px flex-1 bg-[var(--border)]" />
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <Label htmlFor="email" required>
           Email address
@@ -102,6 +112,7 @@ export function LoginForm() {
       <Button type="submit" className="w-full" isLoading={isLoading}>
         Sign In
       </Button>
-    </form>
+      </form>
+    </div>
   );
 }

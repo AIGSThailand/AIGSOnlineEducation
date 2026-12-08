@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CreditCard, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type ContinuePaymentButtonProps = {
   orderId: string;
@@ -23,22 +24,18 @@ export function ContinuePaymentButton({
 
   if (!RESUMABLE.has(status)) return null;
 
-  async function handleContinue() {
-    try {
-      setLoading(true);
-      // Full navigation so Stripe redirect cookies / session work reliably.
-      window.location.href = `/api/orders/${orderId}/pay`;
-    } catch {
-      setLoading(false);
-      alert("Could not continue payment. Please try again.");
-    }
+  function handleContinue() {
+    setLoading(true);
+    // Full navigation so Stripe redirect cookies / session work reliably.
+    // Failures redirect back to the order page with ?pay_error=.
+    window.location.assign(`/api/orders/${orderId}/pay`);
   }
 
   return (
     <Button
       type="button"
       size={size}
-      className={className}
+      className={cn(className)}
       disabled={loading}
       onClick={handleContinue}
     >

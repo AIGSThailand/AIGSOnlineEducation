@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { PlayerSidebar } from "./player-sidebar";
 import { PlayerNav } from "./player-nav";
 import { PlayerCompleteButton } from "./player-complete-button";
+import { CourseCompleteBanner } from "./course-complete-banner";
+import { LessonMediaProvider } from "./lesson-media-context";
 import {
   LessonSidePanels,
   LessonToolsRail,
@@ -78,6 +80,8 @@ export function CoursePlayer({
   const total = player.flatSteps.length;
   const percent = total === 0 ? 0 : Math.round((completedCount / total) * 100);
   const isCompleted = completedSet.has(current.key);
+  const courseFinished =
+    total > 0 && player.flatSteps.every((step) => completedSet.has(step.key));
   const nextLocked = next ? lockedSet.has(next.key) : false;
   const showTools = lessonSidePanelsAvailable(
     transcript,
@@ -104,6 +108,7 @@ export function CoursePlayer({
   );
 
   return (
+    <LessonMediaProvider>
     <div className="public-site fixed inset-0 z-50 flex bg-[var(--surface)] text-[var(--text-primary)]">
       <aside className="hidden h-full w-[19rem] shrink-0 overflow-hidden lg:flex">
         {sidebar}
@@ -245,7 +250,14 @@ export function CoursePlayer({
             ref={contentRef}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--surface-muted)]"
           >
-            <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+            <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:max-w-none lg:px-8 xl:px-10">
+              {courseFinished && !previewMode ? (
+                <CourseCompleteBanner
+                  courseId={player.courseId}
+                  courseTitle={player.courseTitle}
+                />
+              ) : null}
+
               <div>
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
                   <Link
@@ -309,5 +321,6 @@ export function CoursePlayer({
         </div>
       </div>
     </div>
+    </LessonMediaProvider>
   );
 }

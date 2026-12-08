@@ -21,6 +21,7 @@ import {
   LifeBuoy,
   Mail,
   ShoppingBag,
+  Bookmark,
 } from "lucide-react";
 
 interface NavItem {
@@ -61,9 +62,8 @@ const roleNavItems: Record<UserRole, NavItem[]> = {
   student: [
     { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
     { label: "My Learning", href: "/student/courses", icon: BookOpen },
+    { label: "Saved Lessons", href: "/student/bookmarks", icon: Bookmark },
     { label: "Course Catalog", href: "/courses", icon: GraduationCap },
-    { label: "Assignments", href: "/student/assignments", icon: FileCheck },
-    { label: "Grades & Progress", href: "/student/grades", icon: BarChart3 },
     { label: "Certificates", href: "/student/certificates", icon: Award },
     { label: "Orders", href: "/student/orders", icon: ShoppingBag },
     { label: "Announcements", href: "/student/announcements", icon: Megaphone },

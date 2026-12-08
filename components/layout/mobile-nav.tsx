@@ -23,6 +23,7 @@ import {
   Mail,
   Settings,
   ShoppingBag,
+  Bookmark,
 } from "lucide-react";
 
 interface MobileNavProps {
@@ -67,10 +68,8 @@ export function MobileNav({ role, badges }: MobileNavProps) {
       student: [
         { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
         { label: "My Courses", href: "/student/courses", icon: BookOpen },
-    { label: "Saved Lessons", href: "/student/bookmarks", icon: BookOpen },
+            { label: "Saved Lessons", href: "/student/bookmarks", icon: Bookmark },
         { label: "Catalog", href: "/courses", icon: GraduationCap },
-        { label: "Assignments", href: "/student/assignments", icon: FileCheck },
-        { label: "Grades", href: "/student/grades", icon: BarChart3 },
         { label: "Certificates", href: "/student/certificates", icon: Award },
         { label: "Orders", href: "/student/orders", icon: ShoppingBag },
         { label: "Announcements", href: "/student/announcements", icon: Megaphone },

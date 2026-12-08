@@ -30,10 +30,14 @@ export async function GET(
   });
 
   if (!result.ok) {
+    // Browser continue-payment uses full navigation — always return to the order page.
+    const fallback = new URL(`/student/orders/${order.id}`, _req.url);
     if (result.alreadyPaid) {
-      return NextResponse.redirect(new URL(`/student/orders/${order.id}`, _req.url));
+      fallback.searchParams.set("pay", "already_paid");
+      return NextResponse.redirect(fallback);
     }
-    return NextResponse.json({ error: result.error }, { status: result.status });
+    fallback.searchParams.set("pay_error", result.error || "Could not continue payment.");
+    return NextResponse.redirect(fallback);
   }
 
   return NextResponse.redirect(result.url);

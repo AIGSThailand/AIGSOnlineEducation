@@ -47,7 +47,8 @@ export function Sheet({
       />
       <aside
         className={cn(
-          "fixed inset-y-0 z-50 flex w-[min(100%,22rem)] flex-col border-slate-200 bg-white shadow-xl",
+          // Full width on narrow phones; half the viewport from `sm` up so forms stay usable.
+          "fixed inset-y-0 z-50 flex w-full flex-col border-slate-200 bg-white shadow-xl sm:w-1/2",
           mobileOnly && "lg:hidden",
           side === "left" ? "left-0 border-r" : "right-0 border-l"
         )}

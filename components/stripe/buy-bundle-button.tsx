@@ -31,6 +31,7 @@ export function BuyBundleButton({
 
   const [selectedCurrency, setSelectedCurrency] = useState(options[0]?.currency || "usd");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const selected = options.find((o) => o.currency === selectedCurrency) || options[0];
@@ -38,6 +39,7 @@ export function BuyBundleButton({
   async function handleBuy() {
     try {
       setLoading(true);
+      setError(null);
       const res = await fetch("/api/stripe/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -56,15 +58,17 @@ export function BuyBundleButton({
           router.push(`/login?redirect=/bundles/${groupId}`);
           return;
         }
-        alert(data.error || "Failed to initiate payment");
+        setError(data.error || "Failed to initiate payment.");
         return;
       }
 
       if (data.url) {
         window.location.href = data.url;
+        return;
       }
+      setError("Checkout did not return a payment link. Please try again.");
     } catch {
-      alert("Something went wrong initiating checkout.");
+      setError("Something went wrong initiating checkout. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -80,6 +84,11 @@ export function BuyBundleButton({
       />
       {options.length > 1 && selected ? (
         <p className="text-sm font-semibold text-[var(--text-primary)]">{selected.formatted}</p>
+      ) : null}
+      {error ? (
+        <p className="rounded-sm bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          {error}
+        </p>
       ) : null}
       <Button onClick={handleBuy} disabled={loading} className={className} size="lg">
         {loading ? (

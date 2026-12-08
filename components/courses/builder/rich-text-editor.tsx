@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { useEditor, EditorContent, type Editor, type JSONContent } from "@tiptap/react";
+import {
+  useEditor,
+  useEditorState,
+  EditorContent,
+  type Editor,
+  type JSONContent,
+} from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -29,6 +35,9 @@ import {
   Redo2,
   Code2,
   Table2,
+  Rows3,
+  Columns3,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { stripWordPressBlockComments } from "@/lib/utils/wordpress-content";
@@ -90,9 +99,19 @@ export function RichTextEditor({
       }),
       Image.configure({
         HTMLAttributes: { class: "rounded-sm max-w-full h-auto" },
+        resize: {
+          enabled: true,
+          alwaysPreserveAspectRatio: true,
+          minWidth: 48,
+          minHeight: 48,
+        },
       }),
       Table.configure({
-        resizable: false,
+        resizable: true,
+        handleWidth: 6,
+        cellMinWidth: 80,
+        lastColumnResizable: true,
+        allowTableNodeSelection: true,
         HTMLAttributes: { class: "lesson-table border-collapse w-full" },
       }),
       TableRow,
@@ -170,7 +189,8 @@ export function RichTextEditor({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-sm border border-[var(--border)] bg-white focus-within:ring-2 focus-within:ring-brand-500",
+        // min-w-0 + max-w-full keep wide tables/images inside the builder column
+        "max-w-full min-w-0 overflow-x-auto rounded-sm border border-[var(--border)] bg-white focus-within:ring-2 focus-within:ring-brand-500",
         disabled && "opacity-60",
         className
       )}
@@ -233,6 +253,30 @@ function Toolbar({
   const [imageUploading, setImageUploading] = React.useState(false);
   const [imageError, setImageError] = React.useState<string | null>(null);
 
+  const editorState = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => ({
+      canUndo: ed.can().undo(),
+      canRedo: ed.can().redo(),
+      isH2: ed.isActive("heading", { level: 2 }),
+      isH3: ed.isActive("heading", { level: 3 }),
+      isBold: ed.isActive("bold"),
+      isItalic: ed.isActive("italic"),
+      isUnderline: ed.isActive("underline"),
+      isBullet: ed.isActive("bulletList"),
+      isOrdered: ed.isActive("orderedList"),
+      isQuote: ed.isActive("blockquote"),
+      isCode: ed.isActive("code"),
+      isLink: ed.isActive("link"),
+      inTable: ed.isActive("table"),
+      canAddRow: ed.can().addRowAfter(),
+      canAddCol: ed.can().addColumnAfter(),
+      canDeleteRow: ed.can().deleteRow(),
+      canDeleteCol: ed.can().deleteColumn(),
+      canDeleteTable: ed.can().deleteTable(),
+    }),
+  });
+
   const setLink = () => {
     const previous = editor.getAttributes("link").href as string | undefined;
     const url = window.prompt("Link URL", previous || "https://");
@@ -262,6 +306,8 @@ function Toolbar({
   const insertTable = () => {
     editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
   };
+
+  const inTable = editorState?.inTable ?? false;
 
   return (
     <div className="space-y-0">
@@ -304,14 +350,14 @@ function Toolbar({
       >
         <ToolBtn
           label="Undo"
-          disabled={disabled || !editor.can().undo()}
+          disabled={disabled || !editorState?.canUndo}
           onClick={() => editor.chain().focus().undo().run()}
         >
           <Undo2 className="h-3.5 w-3.5" />
         </ToolBtn>
         <ToolBtn
           label="Redo"
-          disabled={disabled || !editor.can().redo()}
+          disabled={disabled || !editorState?.canRedo}
           onClick={() => editor.chain().focus().redo().run()}
         >
           <Redo2 className="h-3.5 w-3.5" />
@@ -319,7 +365,7 @@ function Toolbar({
         <Sep />
         <ToolBtn
           label="Heading 2"
-          active={editor.isActive("heading", { level: 2 })}
+          active={editorState?.isH2}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
         >
@@ -327,7 +373,7 @@ function Toolbar({
         </ToolBtn>
         <ToolBtn
           label="Heading 3"
-          active={editor.isActive("heading", { level: 3 })}
+          active={editorState?.isH3}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
         >
@@ -336,7 +382,7 @@ function Toolbar({
         <Sep />
         <ToolBtn
           label="Bold"
-          active={editor.isActive("bold")}
+          active={editorState?.isBold}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleBold().run()}
         >
@@ -344,7 +390,7 @@ function Toolbar({
         </ToolBtn>
         <ToolBtn
           label="Italic"
-          active={editor.isActive("italic")}
+          active={editorState?.isItalic}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleItalic().run()}
         >
@@ -352,7 +398,7 @@ function Toolbar({
         </ToolBtn>
         <ToolBtn
           label="Underline"
-          active={editor.isActive("underline")}
+          active={editorState?.isUnderline}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleUnderline().run()}
         >
@@ -361,7 +407,7 @@ function Toolbar({
         <Sep />
         <ToolBtn
           label="Bullet list"
-          active={editor.isActive("bulletList")}
+          active={editorState?.isBullet}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         >
@@ -369,7 +415,7 @@ function Toolbar({
         </ToolBtn>
         <ToolBtn
           label="Numbered list"
-          active={editor.isActive("orderedList")}
+          active={editorState?.isOrdered}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
         >
@@ -377,7 +423,7 @@ function Toolbar({
         </ToolBtn>
         <ToolBtn
           label="Blockquote"
-          active={editor.isActive("blockquote")}
+          active={editorState?.isQuote}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
         >
@@ -385,7 +431,7 @@ function Toolbar({
         </ToolBtn>
         <ToolBtn
           label="Inline code"
-          active={editor.isActive("code")}
+          active={editorState?.isCode}
           disabled={disabled}
           onClick={() => editor.chain().focus().toggleCode().run()}
         >
@@ -399,7 +445,7 @@ function Toolbar({
           <Minus className="h-3.5 w-3.5" />
         </ToolBtn>
         <Sep />
-        <ToolBtn label="Insert link" active={editor.isActive("link")} disabled={disabled} onClick={setLink}>
+        <ToolBtn label="Insert link" active={editorState?.isLink} disabled={disabled} onClick={setLink}>
           <Link2 className="h-3.5 w-3.5" />
         </ToolBtn>
         <ToolBtn
@@ -411,12 +457,52 @@ function Toolbar({
         </ToolBtn>
         <ToolBtn
           label="Insert table"
-          active={editor.isActive("table")}
+          active={inTable}
           disabled={disabled}
           onClick={insertTable}
         >
           <Table2 className="h-3.5 w-3.5" />
         </ToolBtn>
+        {inTable ? (
+          <>
+            <Sep />
+            <ToolBtn
+              label="Add row"
+              disabled={disabled || !editorState?.canAddRow}
+              onClick={() => editor.chain().focus().addRowAfter().run()}
+            >
+              <Rows3 className="h-3.5 w-3.5" />
+            </ToolBtn>
+            <ToolBtn
+              label="Add column"
+              disabled={disabled || !editorState?.canAddCol}
+              onClick={() => editor.chain().focus().addColumnAfter().run()}
+            >
+              <Columns3 className="h-3.5 w-3.5" />
+            </ToolBtn>
+            <ToolBtn
+              label="Delete row"
+              disabled={disabled || !editorState?.canDeleteRow}
+              onClick={() => editor.chain().focus().deleteRow().run()}
+            >
+              <span className="text-[10px] font-semibold leading-none">−R</span>
+            </ToolBtn>
+            <ToolBtn
+              label="Delete column"
+              disabled={disabled || !editorState?.canDeleteCol}
+              onClick={() => editor.chain().focus().deleteColumn().run()}
+            >
+              <span className="text-[10px] font-semibold leading-none">−C</span>
+            </ToolBtn>
+            <ToolBtn
+              label="Delete table"
+              disabled={disabled || !editorState?.canDeleteTable}
+              onClick={() => editor.chain().focus().deleteTable().run()}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </ToolBtn>
+          </>
+        ) : null}
         {allowHtmlSource && (
           <>
             <Sep />

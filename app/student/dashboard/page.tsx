@@ -3,7 +3,10 @@ import { getCurrentUser } from "@/lib/auth/permissions";
 import { fulfillCheckoutSessionForUser } from "@/lib/stripe/enroll-from-checkout";
 import { listActiveAnnouncements } from "@/features/announcements/queries";
 import { countMyEarnedCertificates } from "@/features/certificates/queries";
+import { listUnpaidOrdersForUser } from "@/features/orders/queries";
+import { getCourseResumeCta } from "@/features/player/resume";
 import { AnnouncementsFeed } from "@/components/announcements/announcements-feed";
+import { UnpaidOrdersCallout } from "@/components/orders/unpaid-orders-callout";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardTitle } from "@/components/ui/card";
 import { ResumeLearning } from "@/components/dashboard/resume-learning";
@@ -82,6 +85,8 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
 
   const announcements = await listActiveAnnouncements(5);
   const certificateCount = user?.id ? await countMyEarnedCertificates(user.id) : 0;
+  const unpaidOrders = user?.id ? await listUnpaidOrdersForUser(user.id, 5) : [];
+  const checkoutJustCompleted = Boolean(searchParams?.session_id || searchParams?.success === "1");
 
   const { data: recent } =
     activeCourses.length && user
@@ -99,6 +104,19 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
       : { data: null };
   const resumeCourseId = recent?.course_id || activeCourses[0]?.id;
 
+  const courseResumeById = new Map(
+    user
+      ? (
+          await Promise.all(
+            activeCourses.map(async (course) => {
+              const cta = await getCourseResumeCta(course.id, user.id);
+              return [course.id, cta] as const;
+            })
+          )
+        ).filter((entry): entry is readonly [string, NonNullable<typeof entry[1]>] => !!entry[1])
+      : []
+  );
+
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -115,6 +133,17 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
           <Button variant="outline">Browse Catalog</Button>
         </Link>
       </div>
+
+      {checkoutJustCompleted ? (
+        <div
+          className="rounded-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          role="status"
+        >
+          Payment received. Your enrollment should appear below — open a course to start learning.
+        </div>
+      ) : null}
+
+      <UnpaidOrdersCallout orders={unpaidOrders} />
 
       {resumeCourseId && user && <ResumeLearning courseId={resumeCourseId} studentId={user.id} />}
 
@@ -152,9 +181,19 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
 
         {activeCourses.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {activeCourses.map((course) => (
-              <CourseCard key={course.id} course={course} isEnrolled />
-            ))}
+            {activeCourses.map((course) => {
+              const resume = courseResumeById.get(course.id);
+              return (
+                <CourseCard
+                  key={course.id}
+                  course={course}
+                  isEnrolled
+                  continueHref={resume?.href}
+                  continueLabel={resume?.label}
+                  progressPercent={resume?.percent}
+                />
+              );
+            })}
           </div>
         ) : (
           <Card className="py-10 text-center">

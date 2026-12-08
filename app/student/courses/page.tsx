@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
+import { getCourseResumeCta } from "@/features/player/resume";
 import { CourseCard } from "@/components/courses/course-card";
 import { Card, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
@@ -43,6 +44,19 @@ export default async function StudentCoursesPage() {
     .map((e) => (Array.isArray(e.course) ? e.course[0] : e.course))
     .filter((c): c is CourseWithInstructors => !!c);
 
+  const courseResumeById = new Map(
+    user
+      ? (
+          await Promise.all(
+            courses.map(async (course) => {
+              const cta = await getCourseResumeCta(course.id, user.id);
+              return [course.id, cta] as const;
+            })
+          )
+        ).filter((entry): entry is readonly [string, NonNullable<typeof entry[1]>] => !!entry[1])
+      : []
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -57,9 +71,19 @@ export default async function StudentCoursesPage() {
 
       {courses.length > 0 ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course) => (
-            <CourseCard key={course.id} course={course} isEnrolled />
-          ))}
+          {courses.map((course) => {
+            const resume = courseResumeById.get(course.id);
+            return (
+              <CourseCard
+                key={course.id}
+                course={course}
+                isEnrolled
+                continueHref={resume?.href}
+                continueLabel={resume?.label}
+                progressPercent={resume?.percent}
+              />
+            );
+          })}
         </div>
       ) : (
         <Card className="py-12 text-center">

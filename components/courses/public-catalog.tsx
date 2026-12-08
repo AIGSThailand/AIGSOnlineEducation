@@ -15,7 +15,11 @@ import type { Database } from "@/types/database.types";
 type Course = Pick<
   Database["public"]["Tables"]["courses"]["Row"],
   "id" | "title" | "description" | "excerpt" | "thumbnail_url" | "access_type" | "created_at"
-> & { price?: string | null };
+> & {
+  price?: string | null;
+  /** Smallest Stripe unit amount when known (for price filters/sort). */
+  priceAmount?: number | null;
+};
 
 type CatalogItem =
   | { kind: "course"; sortTitle: string; sortDate: string; course: Course }
@@ -26,11 +30,18 @@ type CatalogItem =
       bundle: PublicBundleCatalogItem;
     };
 
+export type CatalogResumeCta = {
+  href: string;
+  label: string;
+  percent: number;
+};
+
 export function PublicCatalog({
   courses,
   bundles = [],
   enrolledCourseIds,
   ownedBundleIds = [],
+  resumeByCourseId = {},
   compact = false,
   initialQuery = "",
   initialKind,
@@ -40,6 +51,7 @@ export function PublicCatalog({
   bundles?: PublicBundleCatalogItem[];
   enrolledCourseIds: string[];
   ownedBundleIds?: string[];
+  resumeByCourseId?: Record<string, CatalogResumeCta>;
   compact?: boolean;
   initialQuery?: string;
   initialKind?: string;
@@ -48,14 +60,24 @@ export function PublicCatalog({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [view, setView] = useState<"list" | "grid">("list");
   const [query, setQuery] = useState(initialQuery);
-  const [sort, setSort] = useState(initialSort === "title" ? "title" : "newest");
+  const [sort, setSort] = useState(
+    initialSort === "title" || initialSort === "price" || initialSort === "enrolled"
+      ? initialSort
+      : "newest"
+  );
   const [kind, setKind] = useState(
     initialKind === "course" || initialKind === "bundle" ? initialKind : "all"
   );
+  const [access, setAccess] = useState<"all" | "open" | "paid">("all");
+  const [ownership, setOwnership] = useState<"all" | "enrolled">("all");
   useEffect(() => {
     setQuery(initialQuery);
     setKind(initialKind === "course" || initialKind === "bundle" ? initialKind : "all");
-    setSort(initialSort === "title" ? "title" : "newest");
+    setSort(
+      initialSort === "title" || initialSort === "price" || initialSort === "enrolled"
+        ? initialSort
+        : "newest"
+    );
   }, [initialQuery, initialKind, initialSort]);
   const term = query.trim().toLowerCase();
 
@@ -75,8 +97,24 @@ export function PublicCatalog({
       })),
     ];
 
+    const isOpenItem = (item: CatalogItem) => {
+      if (item.kind === "course") {
+        return (
+          item.course.access_type === "open" ||
+          (!item.course.price && item.course.access_type !== "paid")
+        );
+      }
+      return !item.bundle.price && !item.bundle.stripePriceId;
+    };
+
     const filtered = mapped.filter((item) => {
       if (kind !== "all" && item.kind !== kind) return false;
+      if (access === "open" && !isOpenItem(item)) return false;
+      if (access === "paid" && isOpenItem(item)) return false;
+      if (ownership === "enrolled") {
+        if (item.kind === "course" && !enrolledCourseIds.includes(item.course.id)) return false;
+        if (item.kind === "bundle" && !ownedBundleIds.includes(item.bundle.id)) return false;
+      }
       if (!term) return true;
       if (item.kind === "course") {
         return `${item.sortTitle} ${wordpressContentToPlainText(item.course.description)} ${item.course.excerpt || ""}`
@@ -90,11 +128,23 @@ export function PublicCatalog({
 
     if (sort === "title") {
       filtered.sort((a, b) => a.sortTitle.localeCompare(b.sortTitle));
+    } else if (sort === "price") {
+      const amount = (item: CatalogItem) => {
+        if (item.kind === "course") return item.course.priceAmount ?? Number.POSITIVE_INFINITY;
+        return item.bundle.price ? 1 : 0;
+      };
+      filtered.sort((a, b) => amount(a) - amount(b) || a.sortTitle.localeCompare(b.sortTitle));
+    } else if (sort === "enrolled") {
+      const rank = (item: CatalogItem) => {
+        if (item.kind === "course") return enrolledCourseIds.includes(item.course.id) ? 0 : 1;
+        return ownedBundleIds.includes(item.bundle.id) ? 0 : 1;
+      };
+      filtered.sort((a, b) => rank(a) - rank(b) || a.sortTitle.localeCompare(b.sortTitle));
     } else {
       filtered.sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime());
     }
     return filtered;
-  }, [courses, bundles, term, sort, kind]);
+  }, [courses, bundles, term, sort, kind, access, ownership, enrolledCourseIds, ownedBundleIds]);
 
   const totalCount = courses.length + bundles.length;
   const courseMatchCount = items.filter((i) => i.kind === "course").length;
@@ -156,6 +206,8 @@ export function PublicCatalog({
                   setQuery("");
                   setKind("all");
                   setSort("newest");
+                  setAccess("all");
+                  setOwnership("all");
                 }}
                 className="min-h-11 text-xs underline underline-offset-4"
               >
@@ -178,13 +230,60 @@ export function PublicCatalog({
                     name="learning-format"
                     value={value}
                     checked={kind === value}
-                    onChange={() => setKind(value)}
+                    onChange={() => setKind(value as "all" | "course" | "bundle")}
                     className="h-4 w-4 accent-[var(--brand-primary)]"
                   />
                   {label}
                 </label>
               ))}
             </fieldset>
+            <fieldset className="mt-6">
+              <legend className="mb-3 text-sm font-bold">Access</legend>
+              {[
+                ["all", "All access types"],
+                ["open", "Open / free"],
+                ["paid", "Paid enrollment"],
+              ].map(([value, label]) => (
+                <label
+                  key={value}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="access-type"
+                    value={value}
+                    checked={access === value}
+                    onChange={() => setAccess(value as "all" | "open" | "paid")}
+                    className="h-4 w-4 accent-[var(--brand-primary)]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </fieldset>
+            {enrolledCourseIds.length > 0 || ownedBundleIds.length > 0 ? (
+              <fieldset className="mt-6">
+                <legend className="mb-3 text-sm font-bold">Your library</legend>
+                {[
+                  ["all", "Everything"],
+                  ["enrolled", "Enrolled / owned only"],
+                ].map(([value, label]) => (
+                  <label
+                    key={value}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
+                  >
+                    <input
+                      type="radio"
+                      name="ownership"
+                      value={value}
+                      checked={ownership === value}
+                      onChange={() => setOwnership(value as "all" | "enrolled")}
+                      className="h-4 w-4 accent-[var(--brand-primary)]"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
             <p className="mt-6 border-t border-[var(--border)] pt-5 text-xs leading-6 text-[var(--text-secondary)]">
               Open a course to explore its curriculum, available previews, and enrollment options.
             </p>
@@ -208,6 +307,10 @@ export function PublicCatalog({
                 >
                   <option value="newest">Newest first</option>
                   <option value="title">Title: A–Z</option>
+                  <option value="price">Price: low to high</option>
+                  {(enrolledCourseIds.length > 0 || ownedBundleIds.length > 0) && (
+                    <option value="enrolled">Enrolled / owned first</option>
+                  )}
                 </select>
                 <div className="flex" aria-label="Results display">
                   {(
@@ -266,6 +369,9 @@ export function PublicCatalog({
                     key={`course-${item.course.id}`}
                     course={item.course}
                     enrolled={enrolledCourseIds.includes(item.course.id)}
+                    continueHref={resumeByCourseId[item.course.id]?.href}
+                    continueLabel={resumeByCourseId[item.course.id]?.label}
+                    progressPercent={resumeByCourseId[item.course.id]?.percent}
                   />
                 ) : (
                   <PublicBundleCard

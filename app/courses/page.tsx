@@ -1,7 +1,8 @@
-import { getPublicPrice } from "@/lib/stripe/public-price";
+import { getPublicPriceDetails } from "@/lib/stripe/public-price";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { listOwnedGroupIdsForUser, listPublicBundlesForCatalog } from "@/features/groups/queries";
+import { getCourseResumeCta } from "@/features/player/resume";
 import { PublicCatalog } from "@/components/courses/public-catalog";
 import { SectionHeader } from "@/components/public/section-header";
 import type { Database } from "@/types/database.types";
@@ -62,8 +63,44 @@ export default async function CourseCatalogPage({
   type CourseRow = Database["public"]["Tables"]["courses"]["Row"];
   const courseList = (courses as CourseRow[] | null) || [];
 
-  const pricedCourses = await Promise.all(courseList.map(async (course) => ({ ...course, price: await getPublicPrice(course.stripe_price_id) })));
-  const pricedBundles = await Promise.all(bundles.map(async (bundle) => ({ ...bundle, price: await getPublicPrice(bundle.stripePriceId) })));
+  const pricedCourses = await Promise.all(
+    courseList.map(async (course) => {
+      const details = await getPublicPriceDetails(course.stripe_price_id);
+      return {
+        ...course,
+        price: details?.formatted ?? null,
+        priceAmount: details?.options[0]?.unitAmount ?? null,
+      };
+    })
+  );
+  const pricedBundles = await Promise.all(
+    bundles.map(async (bundle) => {
+      const details = await getPublicPriceDetails(bundle.stripePriceId);
+      return {
+        ...bundle,
+        price: details?.formatted ?? null,
+      };
+    })
+  );
+
+  const resumeByCourseId: Record<string, { href: string; label: string; percent: number }> = {};
+  if (user && enrolledCourseIds.length > 0) {
+    const resumes = await Promise.all(
+      enrolledCourseIds.map(async (courseId) => {
+        const cta = await getCourseResumeCta(courseId, user.id);
+        return cta ? ([courseId, cta] as const) : null;
+      })
+    );
+    for (const entry of resumes) {
+      if (!entry) continue;
+      const [courseId, cta] = entry;
+      resumeByCourseId[courseId] = {
+        href: cta.href,
+        label: cta.label,
+        percent: cta.percent,
+      };
+    }
+  }
 
   return (
     <div className="public-container py-10 sm:py-14">
@@ -89,6 +126,7 @@ export default async function CourseCatalogPage({
           bundles={pricedBundles}
           enrolledCourseIds={enrolledCourseIds}
           ownedBundleIds={ownedBundleIds}
+          resumeByCourseId={resumeByCourseId}
           initialQuery={searchParams?.q || ""}
           initialKind={searchParams?.kind}
           initialSort={searchParams?.sort}

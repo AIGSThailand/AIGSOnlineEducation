@@ -5,12 +5,16 @@ import { formatStripeAmount } from "@/lib/stripe/format-money";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
 import { ContinuePaymentButton } from "@/components/orders/continue-payment-button";
+import { OrderLearningCta } from "@/components/orders/order-learning-cta";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+
+const UNPAID = new Set(["pending", "failed", "cancelled"]);
 
 export default async function StudentOrdersPage() {
   const user = await requireAuth();
   const orders = await listOrdersForUser(user.id);
+  const unpaidOrders = orders.filter((order) => UNPAID.has(order.status));
 
   return (
     <div className="space-y-6">
@@ -21,6 +25,13 @@ export default async function StudentOrdersPage() {
           paid orders.
         </p>
       </div>
+
+      {unpaidOrders.length > 0 ? (
+        <div className="rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          You have {unpaidOrders.length} unpaid order{unpaidOrders.length === 1 ? "" : "s"}. Finish
+          payment to unlock access.
+        </div>
+      ) : null}
 
       {orders.length === 0 ? (
         <Card className="py-10 text-center">
@@ -50,6 +61,11 @@ export default async function StudentOrdersPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <ContinuePaymentButton orderId={order.id} status={order.status} />
+                  <OrderLearningCta
+                    status={order.status}
+                    courseId={order.courseId}
+                    groupId={order.groupId}
+                  />
                   <OrderDocumentLinks orderId={order.id} status={order.status} />
                   <Link href={`/student/orders/${order.id}`}>
                     <Button size="sm" variant="secondary">

@@ -17,6 +17,8 @@ type LessonRow = Database["public"]["Tables"]["lessons"]["Row"] & {
   video_thumbnail_url?: string | null;
   video_transcript?: string | null;
   video_captions_url?: string | null;
+  completion_type?: string | null;
+  completion_settings?: Record<string, unknown> | null;
 };
 
 interface LessonPageProps {
@@ -141,6 +143,17 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
             transcript,
           }}
           contentHtml={lesson.content}
+          progress={{
+            courseId,
+            lessonId,
+            step: current,
+            completed: player.completedKeys.includes(current.key),
+            completionType: lesson.completion_type ?? "manual",
+            videoWatchPercentage:
+              typeof lesson.completion_settings?.videoWatchPercentage === "number"
+                ? lesson.completion_settings.videoWatchPercentage
+                : 90,
+          }}
         />
       )}
     </CoursePlayer>

@@ -9,6 +9,7 @@ import { canAccessCourse, getCurrentUser } from "@/lib/auth/permissions";
 import { canManageCourse } from "@/features/courses/permissions";
 import { getCourseSyllabus } from "@/features/courses/queries";
 import { getPublicPreviewIds } from "@/features/lessons/preview";
+import { getCourseResumeCta } from "@/features/player/resume";
 import { fulfillCheckoutSessionForUser } from "@/lib/stripe/enroll-from-checkout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -109,6 +110,14 @@ export default async function CourseDetailPage({
     !visitorReview && (isEnrolled || (await canAccessCourse(courseId)) || isPreview);
   const role = user?.profile?.role;
   const accessAsStaff = hasContentAccess && !isEnrolled && (role === "admin" || canManage);
+  const resumeCta =
+    isEnrolled && user ? await getCourseResumeCta(courseId, user.id) : null;
+  const primaryLearnHref =
+    resumeCta?.href ||
+    (firstLessonId ? `/courses/${courseId}/lessons/${firstLessonId}` : null);
+  const primaryLearnLabel = isEnrolled
+    ? resumeCta?.label || "Start learning"
+    : "Open as staff";
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
@@ -306,12 +315,20 @@ export default async function CourseDetailPage({
               </div>
 
               <div className="border-t border-[var(--border)] pt-4">
-                {hasContentAccess && firstLessonId ? (
-                  <Link href={`/courses/${courseId}/lessons/${firstLessonId}`} className="block">
-                    <Button className="w-full rounded-sm font-bold shadow-none" size="lg">
-                      {isEnrolled ? "Go to First Lesson" : "Open as staff"}
-                    </Button>
-                  </Link>
+                {hasContentAccess && primaryLearnHref ? (
+                  <div className="space-y-2">
+                    <Link href={primaryLearnHref} className="block">
+                      <Button className="w-full rounded-sm font-bold shadow-none" size="lg">
+                        {primaryLearnLabel}
+                      </Button>
+                    </Link>
+                    {isEnrolled && resumeCta?.nextTitle ? (
+                      <p className="text-center text-xs text-slate-500">
+                        Up next: {resumeCta.nextTitle}
+                        {resumeCta.percent > 0 ? ` · ${resumeCta.percent}% complete` : ""}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : hasContentAccess && canManage ? (
                   <Link href={`/admin/courses/${courseId}/edit`} className="block">
                     <Button

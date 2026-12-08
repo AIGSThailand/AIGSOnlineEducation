@@ -97,6 +97,8 @@ const ORDER_SELECT = `
   profiles:user_id ( email, first_name, last_name )
 `;
 
+const UNPAID_STATUSES: OrderStatus[] = ["pending", "failed", "cancelled"];
+
 /** Count unpaid orders for the signed-in student (nav badge). */
 export async function countUnpaidOrdersForUser(userId: string): Promise<number> {
   const supabase = await createClient();
@@ -104,13 +106,35 @@ export async function countUnpaidOrdersForUser(userId: string): Promise<number> 
     .from("orders")
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId)
-    .in("status", ["pending", "failed", "cancelled"]);
+    .in("status", UNPAID_STATUSES);
 
   if (error) {
     console.error("[Orders] countUnpaidOrdersForUser:", error.message);
     return 0;
   }
   return count ?? 0;
+}
+
+/** Recent unpaid orders for dashboard reminders (title + continue payment). */
+export async function listUnpaidOrdersForUser(
+  userId: string,
+  limit = 5
+): Promise<OrderListItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .select(ORDER_SELECT)
+    .eq("user_id", userId)
+    .in("status", UNPAID_STATUSES)
+    .order("created_at", { ascending: false })
+    .limit(limit)
+    .returns<OrderJoinRow[]>();
+
+  if (error) {
+    console.error("[Orders] listUnpaidOrdersForUser:", error.message);
+    return [];
+  }
+  return (data || []).map(mapOrderRow);
 }
 
 /** Count pending orders site-wide (admin nav badge). */
