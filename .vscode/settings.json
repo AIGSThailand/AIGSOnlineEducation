@@ -1,0 +1,15 @@
+{
+    // "editor.fontFamily": "'JetBrains Mono', Consolas, 'Courier New', monospace",
+    // "editor.fontSize": 13,
+    // "editor.fontLigatures": true
+    // Set the font
+    "editor.fontFamily": "'JetBrains Mono', 'Fira Code', Consolas, monospace",
+    // Set the font size
+    "editor.fontSize": 14,
+    // Turn on font ligatures
+    "editor.fontLigatures": true,
+    // Set letter spacing
+    "editor.letterSpacing": 0.4,
+    // Enable smooth scrolling in the editor
+    "editor.smoothScrolling": true,
+}
