@@ -284,6 +284,45 @@ export async function resetPasswordAction(formData: FormData): Promise<AuthActio
 }
 
 /**
+ * Google OAuth — redirects the browser to Google, then back to /api/auth/callback.
+ */
+export async function signInWithGoogleAction(formData?: FormData): Promise<AuthActionResult> {
+  const rawNext = formData?.get("next");
+  const next =
+    typeof rawNext === "string" &&
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.includes("://")
+      ? rawNext
+      : null;
+
+  const { NEXT_PUBLIC_APP_URL } = getClientEnv();
+  const redirectTo = new URL("/api/auth/callback", NEXT_PUBLIC_APP_URL);
+  if (next) redirectTo.searchParams.set("next", next);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: redirectTo.toString(),
+      queryParams: {
+        access_type: "offline",
+        prompt: "select_account",
+      },
+    },
+  });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+  if (!data.url) {
+    return { success: false, error: "Could not start Google sign-in." };
+  }
+
+  redirect(data.url);
+}
+
+/**
  * Sign Out Server Action
  */
 export async function logoutAction() {

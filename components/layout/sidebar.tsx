@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/public/brand-logo";
+import { NavBadge } from "@/components/layout/nav-badge";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/database.types";
 import {
@@ -19,6 +20,8 @@ import {
   Megaphone,
   LifeBuoy,
   Mail,
+  ShoppingBag,
+  Bookmark,
 } from "lucide-react";
 
 interface NavItem {
@@ -37,6 +40,7 @@ const roleNavItems: Record<UserRole, NavItem[]> = {
     { label: "Quizzes", href: "/admin/quizzes", icon: HelpCircle },
     { label: "Groups & Bundles", href: "/admin/groups", icon: Layers },
     { label: "Enrollments", href: "/admin/enrollments", icon: GraduationCap },
+    { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
     { label: "Announcements", href: "/admin/announcements", icon: Megaphone },
     { label: "Support", href: "/admin/support", icon: LifeBuoy },
     { label: "Certificates", href: "/admin/certificates", icon: Award },
@@ -58,10 +62,10 @@ const roleNavItems: Record<UserRole, NavItem[]> = {
   student: [
     { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
     { label: "My Learning", href: "/student/courses", icon: BookOpen },
+    { label: "Saved Lessons", href: "/student/bookmarks", icon: Bookmark },
     { label: "Course Catalog", href: "/courses", icon: GraduationCap },
-    { label: "Assignments", href: "/student/assignments", icon: FileCheck },
-    { label: "Grades & Progress", href: "/student/grades", icon: BarChart3 },
     { label: "Certificates", href: "/student/certificates", icon: Award },
+    { label: "Orders", href: "/student/orders", icon: ShoppingBag },
     { label: "Announcements", href: "/student/announcements", icon: Megaphone },
     { label: "Support", href: "/student/support", icon: LifeBuoy },
     { label: "Settings", href: "/student/settings", icon: Settings },
@@ -70,9 +74,11 @@ const roleNavItems: Record<UserRole, NavItem[]> = {
 
 interface SidebarProps {
   role: UserRole;
+  /** Badge counts keyed by nav href (e.g. unpaid orders). */
+  badges?: Partial<Record<string, number>>;
 }
 
-export function Sidebar({ role }: SidebarProps) {
+export function Sidebar({ role, badges }: SidebarProps) {
   const pathname = usePathname();
   const items = roleNavItems[role] || roleNavItems.student;
 
@@ -112,6 +118,7 @@ export function Sidebar({ role }: SidebarProps) {
                   className={cn("mr-3 h-4 w-4", isActive ? "text-white" : "text-[var(--text-secondary)]")}
                 />
                 {item.label}
+                <NavBadge count={badges?.[item.href]} active={isActive} />
               </Link>
             );
           })}

@@ -28,6 +28,10 @@ export type PublicBundleCardData = {
 type PublicCourseCardProps = {
   course: PublicCourseCardData;
   enrolled?: boolean;
+  /** Resume step for enrolled learners (falls back to course overview). */
+  continueHref?: string;
+  continueLabel?: string;
+  progressPercent?: number;
   className?: string;
 };
 
@@ -52,13 +56,24 @@ function accessLabel(accessType: string | null | undefined): string | null {
   }
 }
 
-export function PublicCourseCard({ course, enrolled = false, className }: PublicCourseCardProps) {
+export function PublicCourseCard({
+  course,
+  enrolled = false,
+  continueHref,
+  continueLabel,
+  progressPercent,
+  className,
+}: PublicCourseCardProps) {
   const title = decodeHtmlEntities(course.title);
   const summary =
     (course.excerpt && decodeHtmlEntities(course.excerpt.trim())) ||
     wordpressContentToPlainText(course.description) ||
     "Explore the curriculum and discover what you will learn in this course.";
   const badge = enrolled ? "Enrolled" : accessLabel(course.access_type);
+  const href = enrolled && continueHref ? continueHref : `/courses/${course.id}`;
+  const ctaLabel = enrolled
+    ? continueLabel || "Continue learning"
+    : "View course";
 
   return (
     <article
@@ -103,12 +118,26 @@ export function PublicCourseCard({ course, enrolled = false, className }: Public
           {summary}
         </p>
         <CoursePrice price={course.price} openAccess={course.access_type === "open" && !course.stripe_price_id} />
+        {enrolled && typeof progressPercent === "number" ? (
+          <div className="mt-4">
+            <div className="mb-1 flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Progress</span>
+              <span className="font-semibold text-[var(--text-primary)]">{progressPercent}%</span>
+            </div>
+            <progress
+              aria-label={`${title} completion`}
+              value={progressPercent}
+              max={100}
+              className="h-1.5 w-full accent-[var(--brand-primary)]"
+            />
+          </div>
+        ) : null}
         <Link
-          href={`/courses/${course.id}`}
+          href={href}
           className="mt-5 flex min-h-11 items-center justify-between gap-3 border-t border-[var(--border)] pt-4 text-sm font-semibold text-[var(--brand-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
         >
           <span>
-            {enrolled ? "Continue learning" : "View course"}
+            {ctaLabel}
             <span className="sr-only">: {title}</span>
           </span>
           <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />

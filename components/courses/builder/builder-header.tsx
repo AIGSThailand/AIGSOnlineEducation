@@ -16,6 +16,8 @@ interface BuilderHeaderProps {
   onSave?: () => void;
   onOpenStructure: () => void;
   onOpenSettings: () => void;
+  /** When true, always show Course settings control (e.g. lesson focus hides the right rail). */
+  alwaysShowSettings?: boolean;
   canPublish?: boolean;
 }
 
@@ -37,6 +39,7 @@ export function BuilderHeader({
   onSave,
   onOpenStructure,
   onOpenSettings,
+  alwaysShowSettings = false,
   canPublish = true,
 }: BuilderHeaderProps) {
   const statusText = saveStatusLabel[saveStatus];
@@ -120,11 +123,16 @@ export function BuilderHeader({
 
           <button
             type="button"
-            className="rounded-sm p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 xl:hidden"
+            className={
+              alwaysShowSettings
+                ? "inline-flex items-center gap-1.5 rounded-sm border border-[var(--border)] px-2.5 py-2 text-sm text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                : "rounded-sm p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 xl:hidden"
+            }
             onClick={onOpenSettings}
-            aria-label="Open settings"
+            aria-label="Open course settings"
           >
             <PanelRight className="h-5 w-5" />
+            {alwaysShowSettings ? <span className="hidden sm:inline">Course settings</span> : null}
           </button>
         </div>
       </div>

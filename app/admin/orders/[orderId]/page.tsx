@@ -1,0 +1,140 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/features/courses/permissions";
+import { getOrderForAdmin } from "@/features/orders/queries";
+import { formatStripeAmount } from "@/lib/stripe/format-money";
+import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { OrderDocumentLinks } from "@/components/orders/order-document-links";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface PageProps {
+  params: { orderId: string };
+}
+
+export default async function AdminOrderDetailPage({ params }: PageProps) {
+  await requireAdmin();
+  const order = await getOrderForAdmin(params.orderId);
+  if (!order) notFound();
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link href="/admin/orders" className="text-sm text-slate-500 hover:text-brand-700">
+          ← Orders
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Order detail</h1>
+        <p className="font-mono text-xs text-slate-400">{order.id}</p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Status</span>
+              <OrderStatusBadge status={order.status} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Amount</span>
+              <span className="font-semibold text-slate-900">
+                {formatStripeAmount(order.amountTotal, order.currency)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Created</span>
+              <span>{new Date(order.createdAt).toLocaleString()}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Paid</span>
+              <span>{order.paidAt ? new Date(order.paidAt).toLocaleString() : "—"}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Item</span>
+              <span className="text-right font-medium text-slate-900">
+                {order.courseTitle || order.groupName || "—"}
+              </span>
+            </div>
+            {order.courseId ? (
+              <div className="pt-1">
+                <Link
+                  href={`/admin/courses/${order.courseId}/edit`}
+                  className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+                >
+                  Open course builder
+                </Link>
+              </div>
+            ) : null}
+            {order.groupId ? (
+              <div className="pt-1">
+                <Link
+                  href={`/admin/groups/${order.groupId}`}
+                  className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+                >
+                  Open bundle
+                </Link>
+              </div>
+            ) : null}
+            {order.enrollmentId ? (
+              <div className="pt-1">
+                <Link
+                  href={`/admin/enrollments/${order.enrollmentId}`}
+                  className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+                >
+                  Open enrollment
+                </Link>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Customer</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <div>
+              <div className="font-medium text-slate-900">{order.userName || "—"}</div>
+              <div className="text-slate-500">{order.userEmail}</div>
+            </div>
+            <div className="font-mono text-xs text-slate-400">{order.userId}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Stripe &amp; documents</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            <OrderDocumentLinks orderId={order.id} status={order.status} size="md" />
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <dt className="text-slate-500">Checkout session</dt>
+                <dd className="break-all font-mono text-xs">{order.stripeCheckoutSessionId}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Payment intent</dt>
+                <dd className="break-all font-mono text-xs">
+                  {order.stripePaymentIntentId || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Invoice</dt>
+                <dd className="break-all font-mono text-xs">{order.stripeInvoiceId || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Price</dt>
+                <dd className="break-all font-mono text-xs">{order.stripePriceId || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Customer</dt>
+                <dd className="break-all font-mono text-xs">{order.stripeCustomerId || "—"}</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

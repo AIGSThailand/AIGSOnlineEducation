@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NavBadge } from "@/components/layout/nav-badge";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types/database.types";
 import {
@@ -21,13 +22,16 @@ import {
   LifeBuoy,
   Mail,
   Settings,
+  ShoppingBag,
+  Bookmark,
 } from "lucide-react";
 
 interface MobileNavProps {
   role: UserRole;
+  badges?: Partial<Record<string, number>>;
 }
 
-export function MobileNav({ role }: MobileNavProps) {
+export function MobileNav({ role, badges }: MobileNavProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -42,6 +46,7 @@ export function MobileNav({ role }: MobileNavProps) {
         { label: "Quizzes", href: "/admin/quizzes", icon: HelpCircle },
         { label: "Groups & Bundles", href: "/admin/groups", icon: Layers },
         { label: "Enrollments", href: "/admin/enrollments", icon: GraduationCap },
+        { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
         { label: "Announcements", href: "/admin/announcements", icon: Megaphone },
         { label: "Support", href: "/admin/support", icon: LifeBuoy },
         { label: "Certificates", href: "/admin/certificates", icon: Award },
@@ -63,11 +68,10 @@ export function MobileNav({ role }: MobileNavProps) {
       student: [
         { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
         { label: "My Courses", href: "/student/courses", icon: BookOpen },
-    { label: "Saved Lessons", href: "/student/bookmarks", icon: BookOpen },
+            { label: "Saved Lessons", href: "/student/bookmarks", icon: Bookmark },
         { label: "Catalog", href: "/courses", icon: GraduationCap },
-        { label: "Assignments", href: "/student/assignments", icon: FileCheck },
-        { label: "Grades", href: "/student/grades", icon: BarChart3 },
         { label: "Certificates", href: "/student/certificates", icon: Award },
+        { label: "Orders", href: "/student/orders", icon: ShoppingBag },
         { label: "Announcements", href: "/student/announcements", icon: Megaphone },
         { label: "Support", href: "/student/support", icon: LifeBuoy },
         { label: "Settings", href: "/student/settings", icon: Settings },
@@ -105,6 +109,7 @@ export function MobileNav({ role }: MobileNavProps) {
                 >
                   <Icon className={cn("mr-3 h-4 w-4", isActive ? "text-white" : "text-[var(--text-secondary)]")} />
                   {item.label}
+                  <NavBadge count={badges?.[item.href]} active={isActive} />
                 </Link>
               );
             })}

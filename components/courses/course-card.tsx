@@ -11,9 +11,24 @@ type CourseCardData = CourseWithInstructors | Database["public"]["Tables"]["cour
 interface CourseCardProps {
   course: CourseCardData;
   isEnrolled?: boolean;
+  /** When set (enrolled learners), CTA opens the resume step instead of the overview. */
+  continueHref?: string;
+  continueLabel?: string;
+  progressPercent?: number;
 }
 
-export function CourseCard({ course, isEnrolled }: CourseCardProps) {
+export function CourseCard({
+  course,
+  isEnrolled,
+  continueHref,
+  continueLabel,
+  progressPercent,
+}: CourseCardProps) {
+  const href = continueHref || `/courses/${course.id}`;
+  const label = isEnrolled
+    ? continueLabel || "Continue learning"
+    : "View Course";
+
   return (
     <Card className="flex flex-col overflow-hidden rounded-xl border-[var(--border)] bg-white p-0 transition-shadow hover:shadow-lg">
       {course.thumbnail_url ? (
@@ -59,12 +74,27 @@ export function CourseCard({ course, isEnrolled }: CourseCardProps) {
           </div>
         )}
 
+        {isEnrolled && typeof progressPercent === "number" ? (
+          <div className="mb-3">
+            <div className="mb-1 flex items-center justify-between text-xs text-slate-500">
+              <span>Progress</span>
+              <span className="font-medium text-slate-700">{progressPercent}%</span>
+            </div>
+            <progress
+              aria-label={`${course.title} completion`}
+              value={progressPercent}
+              max={100}
+              className="h-1.5 w-full accent-brand-600"
+            />
+          </div>
+        ) : null}
+
         <div className="mt-auto border-t border-slate-100 pt-3 dark:border-slate-800">
           <Link
-            href={`/courses/${course.id}`}
+            href={href}
             className="inline-flex w-full items-center justify-center rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
           >
-            {isEnrolled ? "Continue Course" : "View Course"}
+            {label}
           </Link>
         </div>
       </div>

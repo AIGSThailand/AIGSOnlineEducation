@@ -66,7 +66,7 @@ export function CourseDetailsForm({
   }, [saveSignal]);
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-full min-w-0 space-y-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Course</p>
         <h2 className="mt-1 text-xl font-bold text-slate-900">Course details</h2>

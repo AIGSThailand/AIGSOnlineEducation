@@ -12,6 +12,7 @@ interface ContentEditorProps {
   selected: SelectedItem;
   onSaveStatusChange: (status: SaveStatus) => void;
   saveSignal?: number;
+  onBackToCourse?: () => void;
 }
 
 export function ContentEditor({
@@ -19,6 +20,7 @@ export function ContentEditor({
   selected,
   onSaveStatusChange,
   saveSignal,
+  onBackToCourse,
 }: ContentEditorProps) {
   if (selected.type === "course") {
     return (
@@ -65,6 +67,7 @@ export function ContentEditor({
       moduleId={sectionId}
       onSaveStatusChange={onSaveStatusChange}
       saveSignal={saveSignal}
+      onBackToCourse={onBackToCourse}
     />
   );
 }

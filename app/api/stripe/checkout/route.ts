@@ -5,10 +5,13 @@ import { getClientEnv } from "@/lib/env/client";
 import { createClient } from "@/lib/supabase/server";
 import { getOrCreateStripeCustomer } from "@/lib/stripe/sync";
 import { createCheckoutSessionSchema } from "@/lib/validations/subscription";
+import { getPublicPriceDetails } from "@/lib/stripe/public-price";
+import { createPendingOrderFromCheckoutSession } from "@/features/orders/from-checkout";
 
 /**
  * POST /api/stripe/checkout
  * Initiates a Stripe Checkout Session for one-time course/bundle purchases or subscriptions.
+ * Optional `currency` selects a multi-currency Price option when configured in Stripe.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -37,12 +40,13 @@ export async function POST(req: NextRequest) {
       groupId,
       courseTitle,
       amount,
-      currency = "usd",
+      currency: requestedCurrency = "usd",
       mode = "payment",
       successUrl,
       cancelUrl,
     } = validation.data;
 
+    const currency = requestedCurrency.toLowerCase();
     const { NEXT_PUBLIC_APP_URL: appUrl } = getClientEnv();
 
     // Prefer mapped course/group price when id is present (builder Commerce settings).
@@ -79,13 +83,32 @@ export async function POST(req: NextRequest) {
     // 2. Build metadata so webhook can auto-enroll and track user
     const metadata: Record<string, string> = {
       supabase_user_id: user.id,
+      currency,
     };
     if (courseId) metadata.course_id = courseId;
     if (groupId) metadata.group_id = groupId;
 
-    // 3. Build line items
+    // 3. Build line items (+ validate multi-currency when using a Price)
     let line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
     if (priceId) {
+      const priceDetails = await getPublicPriceDetails(priceId);
+      if (!priceDetails) {
+        return NextResponse.json(
+          { error: "Stripe price is missing, inactive, or not a one-time unit price." },
+          { status: 400 }
+        );
+      }
+      const supported = priceDetails.options.some((o) => o.currency === currency);
+      if (!supported) {
+        return NextResponse.json(
+          {
+            error: `Currency ${currency.toUpperCase()} is not available for this price. Supported: ${priceDetails.options
+              .map((o) => o.currency.toUpperCase())
+              .join(", ")}.`,
+          },
+          { status: 400 }
+        );
+      }
       line_items = [{ price: priceId, quantity: 1 }];
     } else if (amount && (courseTitle || bundleTitle)) {
       line_items = [
@@ -135,13 +158,36 @@ export async function POST(req: NextRequest) {
             : `${appUrl}/courses`),
     };
 
+    // Explicit presentment currency when using a multi-currency Price
+    if (priceId) {
+      sessionConfig.currency = currency;
+    }
+
     if (mode === "subscription") {
       sessionConfig.subscription_data = { metadata };
     } else {
       sessionConfig.payment_intent_data = { metadata };
+      // Creates a Stripe Invoice after payment (hosted invoice + PDF for students/admin).
+      sessionConfig.invoice_creation = { enabled: true };
+      sessionConfig.after_expiration = {
+        recovery: { enabled: true },
+      };
     }
 
     const session = await getStripe().checkout.sessions.create(sessionConfig);
+
+    if (courseId || groupId) {
+      const orderResult = await createPendingOrderFromCheckoutSession({
+        session,
+        userId: user.id,
+        courseId,
+        groupId,
+        stripePriceId: priceId || null,
+      });
+      if (!orderResult.ok) {
+        console.error(`[Stripe Checkout] Pending order failed for ${session.id}: ${orderResult.error}`);
+      }
+    }
 
     return NextResponse.json({ url: session.url });
   } catch (error: unknown) {

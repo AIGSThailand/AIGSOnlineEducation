@@ -15,15 +15,9 @@ export function LessonMigrationInfo({
   updatedAt,
   hasSourceHtml,
 }: LessonMigrationInfoProps) {
+  // Native lessons: hide migration chrome so staff aren't distracted by import tooling.
   if (wordpressLessonId == null && !hasSourceHtml) {
-    return (
-      <section className="space-y-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Migration
-        </h3>
-        <p className="text-sm text-slate-500">Native AIGS lesson (not imported).</p>
-      </section>
-    );
+    return null;
   }
 
   return (

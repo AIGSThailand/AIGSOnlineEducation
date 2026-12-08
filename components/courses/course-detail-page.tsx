@@ -1,4 +1,4 @@
-import { getPublicPrice } from "@/lib/stripe/public-price";
+import { getPublicPriceDetails } from "@/lib/stripe/public-price";
 import { CoursePrice } from "@/components/public/course-price";
 import { CourseContentsNav } from "@/components/courses/course-contents-nav";
 import { notFound } from "next/navigation";
@@ -9,13 +9,14 @@ import { canAccessCourse, getCurrentUser } from "@/lib/auth/permissions";
 import { canManageCourse } from "@/features/courses/permissions";
 import { getCourseSyllabus } from "@/features/courses/queries";
 import { getPublicPreviewIds } from "@/features/lessons/preview";
+import { getCourseResumeCta } from "@/features/player/resume";
 import { fulfillCheckoutSessionForUser } from "@/lib/stripe/enroll-from-checkout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BuyCourseButton } from "@/components/stripe/buy-course-button";
 import { RichContent } from "@/components/courses/rich-content";
-import { BookOpen, CheckCircle, Clock, PlayCircle, Lock, ChevronDown } from "lucide-react";
+import { BookOpen, CheckCircle, Clock, Eye, Lock, ChevronDown } from "lucide-react";
 import type { Database } from "@/types/database.types";
 
 type CourseRow = Database["public"]["Tables"]["courses"]["Row"];
@@ -79,7 +80,8 @@ export default async function CourseDetailPage({
     notFound();
   }
 
-  const price = await getPublicPrice(course.stripe_price_id);
+  const priceDetails = await getPublicPriceDetails(course.stripe_price_id);
+  const price = priceDetails?.formatted ?? null;
   const syllabus = await getCourseSyllabus(courseId, supabase);
   const previewLessonIds = new Set(await getPublicPreviewIds(courseId, supabase));
   const { modules, lessonCount, firstLessonId } = syllabus;
@@ -108,6 +110,14 @@ export default async function CourseDetailPage({
     !visitorReview && (isEnrolled || (await canAccessCourse(courseId)) || isPreview);
   const role = user?.profile?.role;
   const accessAsStaff = hasContentAccess && !isEnrolled && (role === "admin" || canManage);
+  const resumeCta =
+    isEnrolled && user ? await getCourseResumeCta(courseId, user.id) : null;
+  const primaryLearnHref =
+    resumeCta?.href ||
+    (firstLessonId ? `/courses/${courseId}/lessons/${firstLessonId}` : null);
+  const primaryLearnLabel = isEnrolled
+    ? resumeCta?.label || "Start learning"
+    : "Open as staff";
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
@@ -169,7 +179,7 @@ export default async function CourseDetailPage({
               href="#curriculum"
               className="flex items-center gap-2 font-bold text-white underline underline-offset-4"
             >
-              <PlayCircle className="h-4 w-4" />
+              <Eye className="h-4 w-4" />
               Free lesson previews
             </a>
           )}
@@ -305,12 +315,20 @@ export default async function CourseDetailPage({
               </div>
 
               <div className="border-t border-[var(--border)] pt-4">
-                {hasContentAccess && firstLessonId ? (
-                  <Link href={`/courses/${courseId}/lessons/${firstLessonId}`} className="block">
-                    <Button className="w-full rounded-sm font-bold shadow-none" size="lg">
-                      {isEnrolled ? "Go to First Lesson" : "Open as staff"}
-                    </Button>
-                  </Link>
+                {hasContentAccess && primaryLearnHref ? (
+                  <div className="space-y-2">
+                    <Link href={primaryLearnHref} className="block">
+                      <Button className="w-full rounded-sm font-bold shadow-none" size="lg">
+                        {primaryLearnLabel}
+                      </Button>
+                    </Link>
+                    {isEnrolled && resumeCta?.nextTitle ? (
+                      <p className="text-center text-xs text-slate-500">
+                        Up next: {resumeCta.nextTitle}
+                        {resumeCta.percent > 0 ? ` · ${resumeCta.percent}% complete` : ""}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : hasContentAccess && canManage ? (
                   <Link href={`/admin/courses/${courseId}/edit`} className="block">
                     <Button
@@ -329,6 +347,8 @@ export default async function CourseDetailPage({
                       courseId={course.id}
                       courseTitle={course.title}
                       priceId={course.stripe_price_id}
+                      currency={priceDetails?.currency}
+                      currencies={priceDetails?.options}
                       label="Enroll Now"
                       className="w-full rounded-sm font-bold shadow-none"
                     />

@@ -29,6 +29,7 @@ import {
   Copy,
   GripVertical,
   Plus,
+  Search,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -106,6 +107,9 @@ export function CourseStructure({
   );
   const [localStructure, setLocalStructure] = React.useState(structure);
   const [activeDragId, setActiveDragId] = React.useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const isFiltering = normalizedQuery.length > 0;
 
   React.useEffect(() => {
     const next = structureToContainers(structure);
@@ -313,6 +317,25 @@ export function CourseStructure({
           </Button>
         </div>
 
+        {displayStructure.length > 0 ? (
+          <div className="px-4 pb-3">
+            <label className="relative block">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                aria-hidden
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search curriculum…"
+                aria-label="Search curriculum"
+                className="h-9 w-full rounded-sm border border-[var(--border)] bg-white py-1.5 pl-8 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </label>
+          </div>
+        ) : null}
+
         <div className="flex-1 overflow-y-auto px-2 pb-4">
           {displayStructure.length === 0 ? (
             <div className="px-2 py-6 text-center text-sm text-slate-500">
@@ -333,29 +356,72 @@ export function CourseStructure({
               strategy={verticalListSortingStrategy}
             >
               <ul className="space-y-1" role="tree" aria-label="Course curriculum">
-                {displayStructure.map((section, sIdx) => (
-                  <SortableSectionRow
-                    key={section.id}
-                    section={section}
-                    sIdx={sIdx}
-                    totalSections={displayStructure.length}
-                    selected={selected}
-                    expanded={expandedSections.has(section.id)}
-                    itemIds={containers.itemsBySection[section.id] ?? []}
-                    onSelect={onSelect}
-                    onToggleSection={onToggleSection}
-                    onAddLesson={onAddLesson}
-                    onAddQuiz={onAddQuiz}
-                    onMoveSection={onMoveSection}
-                    onMoveLesson={onMoveLesson}
-                    onDeleteSection={onDeleteSection}
-                    onDeleteLesson={onDeleteLesson}
-                    onDuplicateSection={onDuplicateSection}
-                    onDuplicateLesson={onDuplicateLesson}
-                    onDuplicateQuiz={onDuplicateQuiz}
-                  />
-                ))}
+                {displayStructure.map((section, sIdx) => {
+                  const sectionItems: CurriculumItem[] =
+                    section.items.length > 0
+                      ? section.items
+                      : section.lessons.map((l) => ({ ...l, kind: "lesson" as const }));
+                  const sectionMatches =
+                    !isFiltering || section.title.toLowerCase().includes(normalizedQuery);
+                  const matchingItemIds = isFiltering
+                    ? new Set(
+                        sectionItems
+                          .filter((item) => item.title.toLowerCase().includes(normalizedQuery))
+                          .map((item) => item.id)
+                      )
+                    : null;
+                  const hasMatchingItems = matchingItemIds
+                    ? matchingItemIds.size > 0
+                    : true;
+                  if (isFiltering && !sectionMatches && !hasMatchingItems) {
+                    return null;
+                  }
+
+                  return (
+                    <SortableSectionRow
+                      key={section.id}
+                      section={section}
+                      sIdx={sIdx}
+                      totalSections={displayStructure.length}
+                      selected={selected}
+                      expanded={isFiltering || expandedSections.has(section.id)}
+                      itemIds={containers.itemsBySection[section.id] ?? []}
+                      onSelect={onSelect}
+                      onToggleSection={onToggleSection}
+                      onAddLesson={onAddLesson}
+                      onAddQuiz={onAddQuiz}
+                      onMoveSection={onMoveSection}
+                      onMoveLesson={onMoveLesson}
+                      onDeleteSection={onDeleteSection}
+                      onDeleteLesson={onDeleteLesson}
+                      onDuplicateSection={onDuplicateSection}
+                      onDuplicateLesson={onDuplicateLesson}
+                      onDuplicateQuiz={onDuplicateQuiz}
+                      filterItemIds={
+                        isFiltering && !sectionMatches ? matchingItemIds : null
+                      }
+                      hideAddActions={isFiltering}
+                    />
+                  );
+                })}
               </ul>
+              {isFiltering &&
+              !displayStructure.some((section) => {
+                const sectionItems: CurriculumItem[] =
+                  section.items.length > 0
+                    ? section.items
+                    : section.lessons.map((l) => ({ ...l, kind: "lesson" as const }));
+                return (
+                  section.title.toLowerCase().includes(normalizedQuery) ||
+                  sectionItems.some((item) =>
+                    item.title.toLowerCase().includes(normalizedQuery)
+                  )
+                );
+              }) ? (
+                <p className="px-3 py-6 text-center text-sm text-slate-500">
+                  No matches for “{searchQuery.trim()}”.
+                </p>
+              ) : null}
             </SortableContext>
           )}
         </div>
@@ -421,6 +487,9 @@ interface SortableSectionRowProps {
   onDuplicateSection?: (sectionId: string) => void;
   onDuplicateLesson?: (sectionId: string, lessonId: string) => void;
   onDuplicateQuiz?: (sectionId: string, quizId: string) => void;
+  /** When set, only show these item ids (search filter within a non-matching section title). */
+  filterItemIds?: Set<string> | null;
+  hideAddActions?: boolean;
 }
 
 function SortableSectionRow({
@@ -441,6 +510,8 @@ function SortableSectionRow({
   onDuplicateSection,
   onDuplicateLesson,
   onDuplicateQuiz,
+  filterItemIds = null,
+  hideAddActions = false,
 }: SortableSectionRowProps) {
   const id = sectionDragId(section.id);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -457,7 +528,10 @@ function SortableSectionRow({
     section.items.length > 0
       ? section.items
       : section.lessons.map((l) => ({ ...l, kind: "lesson" as const }));
-  const lessonItems = items.filter((i) => i.kind === "lesson");
+  const visibleItems = filterItemIds
+    ? items.filter((item) => filterItemIds.has(item.id))
+    : items;
+  const lessonItems = visibleItems.filter((i) => i.kind === "lesson");
 
   return (
     <li
@@ -498,55 +572,61 @@ function SortableSectionRow({
         >
           {section.title}
         </button>
-        <div className="hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">
-          <MoveButtons
-            onUp={() => onMoveSection(section.id, "up")}
-            onDown={() => onMoveSection(section.id, "down")}
-            disableUp={sIdx === 0}
-            disableDown={sIdx === totalSections - 1}
-            label={`Section ${section.title}`}
-          />
-          {onDuplicateSection && (
+        {!hideAddActions ? (
+          <div className="hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">
+            <MoveButtons
+              onUp={() => onMoveSection(section.id, "up")}
+              onDown={() => onMoveSection(section.id, "down")}
+              disableUp={sIdx === 0}
+              disableDown={sIdx === totalSections - 1}
+              label={`Section ${section.title}`}
+            />
+            {onDuplicateSection && (
+              <IconButton
+                label={`Duplicate section ${section.title}`}
+                onClick={() => onDuplicateSection(section.id)}
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </IconButton>
+            )}
             <IconButton
-              label={`Duplicate section ${section.title}`}
-              onClick={() => onDuplicateSection(section.id)}
+              label={`Delete section ${section.title}`}
+              onClick={() => onDeleteSection(section.id)}
             >
-              <Copy className="h-3.5 w-3.5" />
+              <Trash2 className="h-3.5 w-3.5" />
             </IconButton>
-          )}
-          <IconButton
-            label={`Delete section ${section.title}`}
-            onClick={() => onDeleteSection(section.id)}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </IconButton>
-        </div>
+          </div>
+        ) : null}
       </div>
 
       {expanded && (
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <ul className="ml-5 mt-1 space-y-0.5 border-l border-[var(--border)] pl-2" role="group">
-            {items.length === 0 ? (
+            {visibleItems.length === 0 ? (
               <li className="px-2 py-2 text-xs text-slate-500">
                 No content yet.{" "}
-                <button
-                  type="button"
-                  className="text-brand-600 underline focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  onClick={() => onAddLesson(section.id)}
-                >
-                  Add lesson
-                </button>
-                {" · "}
-                <button
-                  type="button"
-                  className="text-brand-600 underline focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  onClick={() => onAddQuiz(section.id)}
-                >
-                  Add quiz
-                </button>
+                {!hideAddActions ? (
+                  <>
+                    <button
+                      type="button"
+                      className="text-brand-600 underline focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      onClick={() => onAddLesson(section.id)}
+                    >
+                      Add lesson
+                    </button>
+                    {" · "}
+                    <button
+                      type="button"
+                      className="text-brand-600 underline focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      onClick={() => onAddQuiz(section.id)}
+                    >
+                      Add quiz
+                    </button>
+                  </>
+                ) : null}
               </li>
             ) : (
-              items.map((item) => {
+              visibleItems.map((item) => {
                 if (item.kind === "lesson") {
                   const lessonIdx = lessonItems.findIndex((l) => l.id === item.id);
                   return (
@@ -589,28 +669,30 @@ function SortableSectionRow({
                 return null;
               })
             )}
-            <li className="flex flex-col gap-0.5 px-1 py-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 w-full justify-start text-xs"
-                onClick={() => onAddLesson(section.id)}
-              >
-                <Plus className="mr-1 h-3.5 w-3.5" />
-                Add lesson
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-8 w-full justify-start text-xs"
-                onClick={() => onAddQuiz(section.id)}
-              >
-                <Plus className="mr-1 h-3.5 w-3.5" />
-                Add quiz
-              </Button>
-            </li>
+            {!hideAddActions ? (
+              <li className="flex flex-col gap-0.5 px-1 py-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-full justify-start text-xs"
+                  onClick={() => onAddLesson(section.id)}
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" />
+                  Add lesson
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-full justify-start text-xs"
+                  onClick={() => onAddQuiz(section.id)}
+                >
+                  <Plus className="mr-1 h-3.5 w-3.5" />
+                  Add quiz
+                </Button>
+              </li>
+            ) : null}
           </ul>
         </SortableContext>
       )}

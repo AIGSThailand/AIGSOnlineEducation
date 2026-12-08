@@ -136,6 +136,97 @@
     outline: none;
   }
 
+  /* TipTap surface must shrink inside flex/max-width columns */
+  .tiptap-editor.ProseMirror {
+    @apply max-w-full min-w-0 overflow-x-auto;
+  }
+
+  /* Resizable tables (prosemirror-tables / TipTap Table) */
+  .tiptap-editor.ProseMirror .tableWrapper {
+    @apply my-4 w-full max-w-full overflow-x-auto;
+  }
+
+  .tiptap-editor.ProseMirror table {
+    /* Width/min-width are managed by TipTap column resize; scroll inside .tableWrapper */
+    @apply border-collapse;
+    table-layout: fixed;
+  }
+
+  .tiptap-editor.ProseMirror td,
+  .tiptap-editor.ProseMirror th {
+    @apply relative border border-slate-200 px-3 py-2 align-top;
+    box-sizing: border-box;
+    word-break: break-word;
+    min-width: 48px;
+  }
+
+  .tiptap-editor.ProseMirror th {
+    @apply bg-slate-50 font-semibold text-slate-900;
+  }
+
+  .tiptap-editor.ProseMirror .selectedCell::after {
+    content: "";
+    @apply pointer-events-none absolute inset-0 z-[2];
+    background-color: color-mix(in srgb, var(--aigs-500) 12%, transparent);
+  }
+
+  .tiptap-editor.ProseMirror .column-resize-handle {
+    @apply pointer-events-none absolute top-0 z-[20];
+    background-color: var(--aigs-500);
+    bottom: -2px;
+    right: -2px;
+    width: 4px;
+  }
+
+  .tiptap-editor.ProseMirror.resize-cursor {
+    cursor: col-resize;
+  }
+
+  /* Resizable images (TipTap ResizableNodeView) */
+  .tiptap-editor.ProseMirror [data-resize-container] {
+    @apply my-4 max-w-full;
+  }
+
+  .tiptap-editor.ProseMirror [data-resize-wrapper] {
+    @apply max-w-full;
+  }
+
+  .tiptap-editor.ProseMirror [data-resize-handle] {
+    @apply z-10 box-border border-2 border-white opacity-0 shadow transition-opacity;
+    background-color: var(--aigs-600);
+    width: 12px;
+    height: 12px;
+  }
+
+  .tiptap-editor.ProseMirror [data-resize-container]:hover [data-resize-handle],
+  .tiptap-editor.ProseMirror [data-resize-container][data-resize-state="true"] [data-resize-handle] {
+    @apply opacity-100;
+  }
+
+  .tiptap-editor.ProseMirror [data-resize-handle="top-left"],
+  .tiptap-editor.ProseMirror [data-resize-handle="bottom-right"] {
+    cursor: nwse-resize;
+  }
+
+  .tiptap-editor.ProseMirror [data-resize-handle="top-right"],
+  .tiptap-editor.ProseMirror [data-resize-handle="bottom-left"] {
+    cursor: nesw-resize;
+  }
+
+  .tiptap-editor.ProseMirror img {
+    @apply h-auto max-w-full rounded-sm;
+  }
+
+  /* Published / read-only rich content tables */
+  .rich-content .tableWrapper {
+    @apply my-4 w-full max-w-full overflow-x-auto;
+  }
+
+  .rich-content table,
+  .rich-content .lesson-table {
+    max-width: 100%;
+  }
+
   .public-button {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-bold text-white shadow-none transition-colors hover:bg-[var(--brand-primary-hover)];
   }

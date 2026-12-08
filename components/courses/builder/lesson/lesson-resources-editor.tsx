@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,8 @@ import {
   type LessonResourceForEdit,
 } from "@/features/lessons/actions";
 import type { lessonResourceTypeSchema } from "@/features/lessons/schema";
+import { MEDIA_KIND_LIMITS } from "@/features/media/types";
+import { isMediaUploadAvailable, uploadCourseMedia } from "@/features/media/upload-client";
 import type { z } from "zod";
 
 type ResourceType = z.infer<typeof lessonResourceTypeSchema>;
@@ -24,42 +27,154 @@ interface LessonResourcesEditorProps {
   onChanged: () => void;
 }
 
+function inferResourceType(file: File): ResourceType {
+  const type = file.type.toLowerCase();
+  const name = file.name.toLowerCase();
+  if (type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  if (type.startsWith("image/") || /\.(jpe?g|png|webp|gif)$/i.test(name)) return "image";
+  if (
+    type.includes("sheet") ||
+    type.includes("excel") ||
+    type === "text/csv" ||
+    /\.(xlsx?|csv)$/i.test(name)
+  ) {
+    return "spreadsheet";
+  }
+  if (
+    type.includes("word") ||
+    type === "text/plain" ||
+    /\.(docx?|txt|rtf)$/i.test(name)
+  ) {
+    return "document";
+  }
+  if (type === "application/zip" || name.endsWith(".zip")) return "download";
+  return "other";
+}
+
+function titleFromFileName(fileName: string): string {
+  return fileName.replace(/\.[^.]+$/, "").trim() || fileName;
+}
+
+function resolveAttachmentType(file: File): string {
+  if (file.type) return file.type;
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".pdf")) return "application/pdf";
+  if (name.endsWith(".png")) return "image/png";
+  if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+  if (name.endsWith(".webp")) return "image/webp";
+  if (name.endsWith(".gif")) return "image/gif";
+  if (name.endsWith(".zip")) return "application/zip";
+  if (name.endsWith(".doc")) return "application/msword";
+  if (name.endsWith(".docx")) {
+    return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  }
+  if (name.endsWith(".xls")) return "application/vnd.ms-excel";
+  if (name.endsWith(".xlsx")) {
+    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  }
+  if (name.endsWith(".txt")) return "text/plain";
+  if (name.endsWith(".csv")) return "text/csv";
+  return "";
+}
+
 export function LessonResourcesEditor({
   courseId,
   lessonId,
   resources,
   onChanged,
 }: LessonResourcesEditorProps) {
+  const fileInputId = useId();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [uploadReady, setUploadReady] = useState<boolean | null>(null);
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
+  const [storagePath, setStoragePath] = useState<string | null>(null);
   const [resourceType, setResourceType] = useState<ResourceType>("pdf");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
 
+  const limits = MEDIA_KIND_LIMITS.attachment;
+
+  useEffect(() => {
+    void isMediaUploadAvailable().then(setUploadReady);
+  }, []);
+
+  function resetAddForm() {
+    setTitle("");
+    setUrl("");
+    setStoragePath(null);
+    setResourceType("pdf");
+    setAdding(false);
+    setStatus(null);
+    setError(null);
+  }
+
   async function addResource() {
-    if (!title.trim()) return;
+    if (!title.trim() || !url.trim()) return;
     setBusy(true);
     setError(null);
+    setStatus(null);
     const result = await createLessonResourceAction({
       courseId,
       lessonId,
       title,
       url,
+      storagePath,
       resourceType,
-      isDownloadable: true,
+      isDownloadable: resourceType !== "link",
     });
     setBusy(false);
     if (!result.success) {
       setError(result.error);
       return;
     }
-    setTitle("");
-    setUrl("");
-    setAdding(false);
+    resetAddForm();
     onChanged();
+  }
+
+  async function handleFileChosen(file: File) {
+    setError(null);
+    setStatus(`Uploading ${file.name}…`);
+
+    const resolvedType = resolveAttachmentType(file);
+    if (!resolvedType || !limits.accept.includes(resolvedType)) {
+      setError(`Unsupported type: ${file.type || file.name}`);
+      setStatus(null);
+      return;
+    }
+    if (file.size > limits.maxBytes) {
+      setError(`File too large (max ${Math.round(limits.maxBytes / (1024 * 1024))}MB).`);
+      setStatus(null);
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const uploadFile =
+        resolvedType && resolvedType !== file.type
+          ? new File([file], file.name, { type: resolvedType })
+          : file;
+      const { publicUrl, key } = await uploadCourseMedia({
+        courseId,
+        kind: "attachment",
+        file: uploadFile,
+      });
+      setUrl(publicUrl);
+      setStoragePath(key);
+      setResourceType(inferResourceType(file));
+      if (!title.trim()) setTitle(titleFromFileName(file.name));
+      setStatus("File uploaded — URL filled. Click Save resource.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Upload failed.");
+      setStatus(null);
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function rename(resourceId: string) {
@@ -120,10 +235,19 @@ export function LessonResourcesEditor({
         <div>
           <h3 className="text-sm font-semibold text-slate-900">Resources</h3>
           <p className="mt-0.5 text-xs text-slate-500">
-            PDFs, links, and downloads attached to this lesson.
+            Paste a URL or upload a file (fills the URL field), then save.
           </p>
         </div>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={() => setAdding(true)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy || uploading}
+          onClick={() => {
+            setAdding(true);
+            setError(null);
+            setStatus(null);
+          }}
+        >
           + Add resource
         </Button>
       </div>
@@ -133,6 +257,11 @@ export function LessonResourcesEditor({
           {error}
         </p>
       )}
+      {status && !error ? (
+        <p className="text-xs text-slate-500" role="status">
+          {status}
+        </p>
+      ) : null}
 
       {adding && (
         <div className="space-y-3 rounded-sm border border-[var(--border)] bg-slate-50 p-3">
@@ -166,18 +295,89 @@ export function LessonResourcesEditor({
               <Label htmlFor="resource-url">URL</Label>
               <Input
                 id="resource-url"
-                type="url"
+                type="text"
+                inputMode="url"
                 value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://…"
+                onChange={(e) => {
+                  setUrl(e.target.value);
+                  setStoragePath(null);
+                }}
+                placeholder="https://… or upload a file"
               />
             </div>
           </div>
+
+          <div className="space-y-2">
+            {uploadReady === null ? (
+              <p className="text-xs text-slate-400">Checking media upload…</p>
+            ) : uploadReady === false ? (
+              <p className="text-xs text-slate-500">
+                S3 upload is not configured — paste a URL above. See docs/media-s3.md.
+              </p>
+            ) : (
+              <>
+                <input
+                  ref={fileInputRef}
+                  id={fileInputId}
+                  type="file"
+                  className="sr-only"
+                  accept={[
+                    ...limits.accept,
+                    ".pdf",
+                    ".png",
+                    ".jpg",
+                    ".jpeg",
+                    ".webp",
+                    ".gif",
+                    ".zip",
+                    ".doc",
+                    ".docx",
+                    ".xls",
+                    ".xlsx",
+                    ".txt",
+                    ".csv",
+                  ].join(",")}
+                  disabled={busy || uploading}
+                  onChange={(e) => {
+                    // Capture File before clearing — FileList is live and empties on reset.
+                    const file = e.target.files?.item(0) ?? e.target.files?.[0] ?? null;
+                    e.target.value = "";
+                    if (!file) {
+                      setError("No file was selected.");
+                      return;
+                    }
+                    void handleFileChosen(file);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy || uploading}
+                  isLoading={uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="mr-1.5 h-3.5 w-3.5" />
+                  Choose file
+                </Button>
+                <p className="text-xs text-slate-500">
+                  One file at a time (PDF, images, Word, Excel, CSV, TXT, ZIP — max{" "}
+                  {Math.round(limits.maxBytes / (1024 * 1024))}MB). Uploaded URL is placed in the
+                  field above.
+                </p>
+              </>
+            )}
+          </div>
+
           <div className="flex gap-2">
-            <Button size="sm" disabled={busy || !title.trim()} onClick={() => void addResource()}>
+            <Button
+              size="sm"
+              disabled={busy || uploading || !title.trim() || !url.trim()}
+              onClick={() => void addResource()}
+            >
               Save resource
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
+            <Button size="sm" variant="ghost" disabled={busy || uploading} onClick={resetAddForm}>
               Cancel
             </Button>
           </div>
@@ -223,6 +423,7 @@ export function LessonResourcesEditor({
                           </a>
                         </>
                       ) : null}
+                      {r.storagePath ? " · uploaded" : null}
                     </p>
                   </>
                 )}

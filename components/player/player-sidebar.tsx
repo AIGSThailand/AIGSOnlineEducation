@@ -9,7 +9,6 @@ import {
   ChevronRight,
   ClipboardList,
   Lock,
-  Play,
 } from "lucide-react";
 import type { PlayerSection, PlayerStep } from "@/features/player/types";
 
@@ -50,8 +49,11 @@ function StatusIcon({
   }
   if (active) {
     return (
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-primary)] text-white">
-        <Play className="h-3 w-3 fill-current" aria-hidden />
+      <span
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[var(--brand-primary)] bg-white"
+        aria-current="step"
+      >
+        <span className="h-2.5 w-2.5 rounded-full bg-[var(--brand-primary)]" aria-hidden />
       </span>
     );
   }

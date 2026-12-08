@@ -143,7 +143,7 @@ This avoids duplicate content and matches LearnDash semantics.
 | WordPress user                | `auth.users` + `profiles`                                                                    |
 | Course access                 | `enrollments`                                                                                |
 | Group-granted access          | `group_users` + `group_courses` → materialized `enrollments` (`enrollment_source = 'group'`) |
-| WooCommerce / Stripe purchase | `enrollments` (`enrollment_source = 'stripe'`)                                               |
+| WooCommerce / Stripe purchase | `orders` (money) + `enrollments` (`enrollment_source = 'stripe'`, access)                    |
 | Manual / admin grant          | `enrollments` (`enrollment_source = 'manual'` or `'admin'`)                                  |
 | Historical import             | `enrollments` (`enrollment_source = 'migration'`)                                            |
 

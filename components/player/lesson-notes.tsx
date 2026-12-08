@@ -5,7 +5,16 @@ import { lessonNoteAction } from "@/features/notes/actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-export function LessonNotes({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+export function LessonNotes({
+  courseId,
+  lessonId,
+  compact = false,
+}: {
+  courseId: string;
+  lessonId: string;
+  /** Hide outer card chrome when embedded in the tools rail/sheet. */
+  compact?: boolean;
+}) {
   const [body, setBody] = useState("");
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("Loading notes…");
@@ -91,13 +100,23 @@ export function LessonNotes({ courseId, lessonId }: { courseId: string; lessonId
 
   return (
     <section
-      className="rounded-sm border border-[var(--border)] bg-white p-4 sm:p-6"
+      className={
+        compact
+          ? "space-y-3"
+          : "rounded-sm border border-[var(--border)] bg-white p-4 sm:p-6"
+      }
       aria-labelledby="my-notes-title"
     >
-      <h2 id="my-notes-title" className="text-lg font-bold">
-        My Notes
-      </h2>
-      <p className="mt-1 text-sm text-[var(--text-secondary)]">
+      {!compact ? (
+        <h2 id="my-notes-title" className="text-lg font-bold">
+          My Notes
+        </h2>
+      ) : (
+        <h2 id="my-notes-title" className="sr-only">
+          My Notes
+        </h2>
+      )}
+      <p className={compact ? "text-sm text-[var(--text-secondary)]" : "mt-1 text-sm text-[var(--text-secondary)]"}>
         Private to your account. Your notes save automatically.
       </p>
       <label htmlFor="lesson-private-note" className="sr-only">

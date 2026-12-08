@@ -13,6 +13,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { classifyVideoUrl, toEmbedSrc } from "@/lib/utils/video-embed";
+import { useLessonMedia } from "@/components/player/lesson-media-context";
 import { cn } from "@/lib/utils";
 
 export interface LessonVideoProps {
@@ -21,6 +22,13 @@ export interface LessonVideoProps {
   className?: string;
   captionsUrl?: string;
   posterUrl?: string;
+  /** Persist/resume playback position for this lesson (native video only). */
+  storageKey?: string | null;
+  /** Called when native playback reaches the end. */
+  onEnded?: () => void;
+  /** Called when watched fraction crosses the threshold (0–1). */
+  watchThreshold?: number;
+  onWatchThresholdReached?: () => void;
 }
 
 function looksLikeDirectFile(url: string): boolean {
@@ -44,10 +52,27 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
  * Direct files use an accessible custom control bar over <video>;
  * YouTube/Vimeo/other embeds use provider iframes (native provider chrome).
  */
-export function LessonVideo({ url, title, className, captionsUrl, posterUrl }: LessonVideoProps) {
+export function LessonVideo({
+  url,
+  title,
+  className,
+  captionsUrl,
+  posterUrl,
+  storageKey,
+  onEnded,
+  watchThreshold,
+  onWatchThresholdReached,
+}: LessonVideoProps) {
   const kind = classifyVideoUrl(url);
   const embedSrc = toEmbedSrc(url);
   const useNativeVideo = kind === "file" || (kind === "unknown" && looksLikeDirectFile(url));
+  const media = useLessonMedia();
+
+  useEffect(() => {
+    if (useNativeVideo) return;
+    media?.setPlayback({ currentTime: 0, duration: 0, seekable: false });
+    media?.registerSeekHandler(null);
+  }, [useNativeVideo, media]);
 
   if (!useNativeVideo) {
     const iframeSrc = embedSrc || url;
@@ -76,8 +101,42 @@ export function LessonVideo({ url, title, className, captionsUrl, posterUrl }: L
       className={className}
       captionsUrl={captionsUrl}
       posterUrl={posterUrl}
+      storageKey={storageKey}
+      onEnded={onEnded}
+      watchThreshold={watchThreshold}
+      onWatchThresholdReached={onWatchThresholdReached}
     />
   );
+}
+
+function readSavedPosition(storageKey?: string | null): number | null {
+  if (!storageKey || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedPosition(storageKey: string | null | undefined, seconds: number) {
+  if (!storageKey || typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(storageKey, String(Math.floor(seconds)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearSavedPosition(storageKey: string | null | undefined) {
+  if (!storageKey || typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch {
+    /* ignore */
+  }
 }
 
 function NativeLessonVideo({
@@ -86,10 +145,15 @@ function NativeLessonVideo({
   className,
   captionsUrl,
   posterUrl,
+  storageKey,
+  onEnded,
+  watchThreshold,
+  onWatchThresholdReached,
 }: LessonVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const labelsId = useId();
+  const media = useLessonMedia();
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -100,6 +164,9 @@ function NativeLessonVideo({
   const [fullscreen, setFullscreen] = useState(false);
   const [pipSupported, setPipSupported] = useState(false);
   const [showNativeFallback, setShowNativeFallback] = useState(false);
+  const lastSavedRef = useRef(0);
+  const thresholdHitRef = useRef(false);
+  const restoredRef = useRef(false);
 
   useEffect(() => {
     setPipSupported(
@@ -109,11 +176,51 @@ function NativeLessonVideo({
     );
   }, []);
 
+  useEffect(() => {
+    restoredRef.current = false;
+    thresholdHitRef.current = false;
+    lastSavedRef.current = 0;
+  }, [url, storageKey]);
+
+  useEffect(() => {
+    const seek = (seconds: number) => {
+      const el = videoRef.current;
+      if (!el) return;
+      el.currentTime = Math.min(Math.max(0, seconds), el.duration || seconds);
+      setCurrent(el.currentTime);
+    };
+    media?.registerSeekHandler(seek);
+    media?.setPlayback({ currentTime: 0, duration: 0, seekable: true });
+    return () => {
+      media?.registerSeekHandler(null);
+      media?.setPlayback({ currentTime: 0, duration: 0, seekable: false });
+    };
+  }, [media, url]);
+
   const onTimeUpdate = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
-    setCurrent(el.currentTime);
-  }, []);
+    const time = el.currentTime;
+    const total = el.duration || 0;
+    setCurrent(time);
+    media?.setPlayback({ currentTime: time, duration: total, seekable: true });
+
+    if (storageKey && time - lastSavedRef.current >= 5) {
+      writeSavedPosition(storageKey, time);
+      lastSavedRef.current = time;
+    }
+
+    if (
+      !thresholdHitRef.current &&
+      watchThreshold != null &&
+      watchThreshold > 0 &&
+      total > 0 &&
+      time / total >= watchThreshold
+    ) {
+      thresholdHitRef.current = true;
+      onWatchThresholdReached?.();
+    }
+  }, [media, storageKey, watchThreshold, onWatchThresholdReached]);
 
   const seekBy = (delta: number) => {
     const el = videoRef.current;
@@ -231,10 +338,27 @@ function NativeLessonVideo({
           setError(null);
         }}
         onLoadedMetadata={(e) => {
-          setDuration(e.currentTarget.duration || 0);
+          const el = e.currentTarget;
+          const total = el.duration || 0;
+          setDuration(total);
           setLoading(false);
+          media?.setPlayback({ currentTime: el.currentTime, duration: total, seekable: true });
+          if (!restoredRef.current) {
+            restoredRef.current = true;
+            const saved = readSavedPosition(storageKey);
+            if (saved != null && total > 15 && saved > 5 && saved < total - 5) {
+              el.currentTime = saved;
+              setCurrent(saved);
+            }
+          }
         }}
         onTimeUpdate={onTimeUpdate}
+        onEnded={() => {
+          clearSavedPosition(storageKey);
+          thresholdHitRef.current = true;
+          onWatchThresholdReached?.();
+          onEnded?.();
+        }}
         onError={() => {
           setLoading(false);
           setError("This video could not be loaded.");

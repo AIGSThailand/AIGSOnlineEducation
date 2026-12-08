@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowRight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   startQuizAttemptAction,
@@ -22,9 +24,21 @@ interface QuizPlayerProps {
   quizId: string;
   stepId: string | null;
   initial: QuizForPlay;
+  /** Next curriculum step after this quiz (for post-pass Continue). */
+  nextHref?: string | null;
+  nextTitle?: string | null;
+  nextLocked?: boolean;
 }
 
-export function QuizPlayer({ courseId, quizId, stepId, initial }: QuizPlayerProps) {
+export function QuizPlayer({
+  courseId,
+  quizId,
+  stepId,
+  initial,
+  nextHref = null,
+  nextTitle = null,
+  nextLocked = false,
+}: QuizPlayerProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [quiz, setQuiz] = useState(initial);
@@ -337,41 +351,62 @@ export function QuizPlayer({ courseId, quizId, stepId, initial }: QuizPlayerProp
             ))}
           </ul>
 
-          <div className="flex flex-wrap gap-2">
-            {(quiz.attemptsRemaining == null || (quiz.attemptsRemaining ?? 0) > 0) &&
-              !result.passed && (
-                <Button
-                  disabled={pending}
-                  onClick={() => {
-                    setPhase("intro");
-                    setAttemptId(null);
-                    setStartedAt(null);
-                    setAnswers({});
-                    setResult(null);
-                    setQuiz((prev) => ({
-                      ...prev,
-                      inProgressAttempt: null,
-                      canStart:
-                        prev.attemptsRemaining == null || (prev.attemptsRemaining ?? 0) > 0,
-                      attemptsRemaining:
-                        prev.attemptsRemaining == null
-                          ? null
-                          : Math.max(0, (prev.attemptsRemaining ?? 1) - 1),
-                    }));
-                  }}
-                >
-                  Try again
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
+              {result.passed && nextHref && !nextLocked ? (
+                <Link href={nextHref}>
+                  <Button>
+                    Continue
+                    {nextTitle ? `: ${nextTitle}` : " to next step"}
+                    <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                  </Button>
+                </Link>
+              ) : null}
+              {result.passed && nextHref && nextLocked ? (
+                <Button type="button" disabled variant="outline">
+                  <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  Next step locked
                 </Button>
-              )}
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setPhase("intro");
-                router.refresh();
-              }}
-            >
-              Back to overview
-            </Button>
+              ) : null}
+              {(quiz.attemptsRemaining == null || (quiz.attemptsRemaining ?? 0) > 0) &&
+                !result.passed && (
+                  <Button
+                    disabled={pending}
+                    onClick={() => {
+                      setPhase("intro");
+                      setAttemptId(null);
+                      setStartedAt(null);
+                      setAnswers({});
+                      setResult(null);
+                      setQuiz((prev) => ({
+                        ...prev,
+                        inProgressAttempt: null,
+                        canStart:
+                          prev.attemptsRemaining == null || (prev.attemptsRemaining ?? 0) > 0,
+                        attemptsRemaining:
+                          prev.attemptsRemaining == null
+                            ? null
+                            : Math.max(0, (prev.attemptsRemaining ?? 1) - 1),
+                      }));
+                    }}
+                  >
+                    Try again
+                  </Button>
+                )}
+              <Link href={`/courses/${courseId}`}>
+                <Button variant="secondary">Back to course</Button>
+              </Link>
+            </div>
+            {result.passed && nextHref && nextLocked && nextTitle ? (
+              <p className="text-sm text-slate-500" role="status">
+                Complete earlier required steps to unlock {nextTitle}.
+              </p>
+            ) : null}
+            {result.passed && !nextHref ? (
+              <p className="text-sm text-slate-500" role="status">
+                You finished the last step in this course path.
+              </p>
+            ) : null}
           </div>
         </div>
       )}

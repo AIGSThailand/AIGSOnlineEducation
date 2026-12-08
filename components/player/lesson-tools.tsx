@@ -16,12 +16,15 @@ export function LessonTools({
   title,
   studentId,
   staff = false,
+  compact = false,
 }: {
   courseId: string;
   lessonId: string;
   title: string;
   studentId?: string;
   staff?: boolean;
+  /** Hide outer card chrome when embedded in the tools rail/sheet. */
+  compact?: boolean;
 }) {
   const [messages, setMessages] = useState<LessonMessage[]>([]);
   const [saved, setSaved] = useState(false);
@@ -56,11 +59,18 @@ export function LessonTools({
   }, [load]);
   const lessonUrl = `/courses/${courseId}/lessons/${lessonId}`;
   return (
-    <section className="mt-6 space-y-4 rounded-sm border border-[var(--border)] p-4 sm:p-6">
+    <section
+      className={
+        compact
+          ? "space-y-4"
+          : "mt-6 space-y-4 rounded-sm border border-[var(--border)] p-4 sm:p-6"
+      }
+    >
       {!staff && (
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
+            size={compact ? "sm" : "md"}
             disabled={!ready || busy}
             aria-pressed={saved}
             onClick={async () => {
@@ -93,7 +103,11 @@ export function LessonTools({
         </div>
       )}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">{staff ? title : "Questions"}</h2>
+        {compact ? (
+          <h2 className="sr-only">{staff ? title : "Questions"}</h2>
+        ) : (
+          <h2 className="text-lg font-bold">{staff ? title : "Questions"}</h2>
+        )}
         <Button variant="ghost" size="sm" disabled={busy} onClick={() => void load()}>
           Refresh replies
         </Button>

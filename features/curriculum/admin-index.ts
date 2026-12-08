@@ -64,17 +64,29 @@ export async function countAdminAssignments() {
   return count ?? 0;
 }
 
-export async function listAdminQuizzes(): Promise<AdminCurriculumRow[]> {
+export async function listAdminCurriculumCourses(): Promise<CourseTitle[]> {
   const supabase = await createClient();
-  const { data: steps, error } = await supabase
+  const { data, error } = await supabase
+    .from("courses")
+    .select("id, title")
+    .order("title")
+    .returns<CourseTitle[]>();
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function listAdminQuizzes(courseId?: string): Promise<AdminCurriculumRow[]> {
+  const supabase = await createClient();
+  let query = supabase
     .from("course_steps")
     .select("quiz_id, course_id, section_id")
-    .eq("step_type", "quiz")
-    .returns<QuizStep[]>();
+    .eq("step_type", "quiz");
+  if (courseId) query = query.eq("course_id", courseId);
+  const { data: steps, error } = await query.returns<QuizStep[]>();
   if (error) throw new Error(error.message);
 
-  const placed = (steps ?? []).filter(
-    (step): step is QuizStep & { quiz_id: string } => Boolean(step.quiz_id)
+  const placed = (steps ?? []).filter((step): step is QuizStep & { quiz_id: string } =>
+    Boolean(step.quiz_id)
   );
   const quizIds = Array.from(new Set(placed.map((step) => step.quiz_id)));
   const courseIds = Array.from(new Set(placed.map((step) => step.course_id)));
@@ -154,7 +166,10 @@ export async function listAdminAssignments(): Promise<AdminCurriculumRow[]> {
   const rows = lessons ?? [];
   const lessonIds = rows.map((lesson) => lesson.id);
   const courseIds = Array.from(new Set(rows.map((lesson) => lesson.course_id)));
-  const [courses, sections] = await Promise.all([courseTitles(courseIds), sectionByLesson(lessonIds)]);
+  const [courses, sections] = await Promise.all([
+    courseTitles(courseIds),
+    sectionByLesson(lessonIds),
+  ]);
 
   return rows
     .map((lesson) => ({
