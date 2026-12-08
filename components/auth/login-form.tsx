@@ -18,6 +18,9 @@ export function LoginForm() {
   const registeredParam = searchParams.get("registered");
   const alreadyParam = searchParams.get("already");
   const emailParam = searchParams.get("email") || "";
+  const registerHref = redirectParam
+    ? `/register?redirect=${encodeURIComponent(redirectParam)}`
+    : "/register";
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
@@ -113,6 +116,16 @@ export function LoginForm() {
         Sign In
       </Button>
       </form>
+
+      <p className="border-t border-[var(--border)] pt-6 text-sm leading-6 text-[var(--text-secondary)]">
+        Don&apos;t have an account?{" "}
+        <Link
+          href={registerHref}
+          className="font-bold text-brand-700 underline underline-offset-4 hover:text-brand-800"
+        >
+          Sign up
+        </Link>
+      </p>
     </div>
   );
 }

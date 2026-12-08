@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
 import { getOrderForUser } from "@/features/orders/queries";
+import { getCourseResumeCta } from "@/features/player/resume";
 import { formatStripeAmount } from "@/lib/stripe/format-money";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
@@ -25,6 +26,10 @@ export default async function StudentOrderDetailPage({ params, searchParams }: P
 
   const payError = searchParams?.pay_error?.trim() || null;
   const alreadyPaidNotice = searchParams?.pay === "already_paid";
+  const resumeCta =
+    order.status === "paid" && order.courseId
+      ? await getCourseResumeCta(order.courseId, user.id)
+      : null;
 
   return (
     <div className="space-y-6">
@@ -55,6 +60,8 @@ export default async function StudentOrderDetailPage({ params, searchParams }: P
           groupName={order.groupName}
           size="md"
           showPaidBanner={alreadyPaidNotice}
+          learnHref={resumeCta?.href}
+          learnLabel={resumeCta?.label}
         />
       ) : null}
 

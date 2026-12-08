@@ -15,7 +15,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BuyCourseButton } from "@/components/stripe/buy-course-button";
+import { SelfEnrollButton } from "@/components/courses/self-enroll-button";
 import { RichContent } from "@/components/courses/rich-content";
+import { getCoursePlayerData } from "@/features/player/queries";
+import { lockedStepKeys } from "@/features/player/build-player";
 import { BookOpen, CheckCircle, Clock, Eye, Lock, ChevronDown } from "lucide-react";
 import type { Database } from "@/types/database.types";
 
@@ -117,7 +120,36 @@ export default async function CourseDetailPage({
     (firstLessonId ? `/courses/${courseId}/lessons/${firstLessonId}` : null);
   const primaryLearnLabel = isEnrolled
     ? resumeCta?.label || "Start learning"
-    : "Open as staff";
+    : accessAsStaff
+      ? "Open as staff"
+      : "Start learning";
+
+  const canSelfEnroll =
+    !!user &&
+    !isEnrolled &&
+    !visitorReview &&
+    course.status === "published" &&
+    (course.access_type === "open" ||
+      (course.access_type === "enrollment_required" && !course.stripe_price_id));
+
+  /** Lesson IDs locked by linear progression for enrolled learners. */
+  const lockedLessonIds = new Set<string>();
+  if (isEnrolled && user && course.progression_type === "linear") {
+    const player = await getCoursePlayerData(courseId, user.id);
+    if (player) {
+      const locked = lockedStepKeys(
+        player.flatSteps,
+        new Set(player.completedKeys),
+        true,
+        canManage
+      );
+      for (const step of player.flatSteps) {
+        if (step.kind === "lesson" && locked.has(step.key)) {
+          lockedLessonIds.add(step.contentId);
+        }
+      }
+    }
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
@@ -210,6 +242,9 @@ export default async function CourseDetailPage({
             <h2 className="text-2xl font-semibold text-slate-900">Explore the curriculum</h2>
             <p className="text-sm text-[var(--text-secondary)]">
               See what’s inside. Select a section to browse its lessons.
+              {isEnrolled && course.progression_type === "linear"
+                ? " This course unlocks lessons in order — finish each step before the next."
+                : ""}
             </p>
             {modules.length > 0 ? (
               <div className="space-y-3">
@@ -243,12 +278,24 @@ export default async function CourseDetailPage({
                               <BookOpen className="h-4 w-4 shrink-0 text-slate-400" />
                               <span>{lesson.title}</span>
                             </div>
-                            {hasContentAccess || previewLessonIds.has(lesson.id) ? (
+                            {hasContentAccess && lockedLessonIds.has(lesson.id) ? (
+                              <span
+                                className="flex shrink-0 items-center gap-1 text-xs text-slate-500"
+                                title="Complete previous steps to unlock"
+                              >
+                                <Lock className="h-3 w-3" />
+                                Locked
+                              </span>
+                            ) : hasContentAccess || previewLessonIds.has(lesson.id) ? (
                               <Link
                                 href={`/courses/${courseId}/lessons/${lesson.id}${visitorReview ? "?audience=visitor" : ""}`}
                                 className="inline-flex min-h-9 shrink-0 items-center rounded-sm border border-[var(--border-strong)] bg-white px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
                               >
-                                {hasContentAccess ? "Start →" : "Free preview →"}
+                                {hasContentAccess
+                                  ? resumeCta?.href?.includes(lesson.id)
+                                    ? "Continue →"
+                                    : "Open →"
+                                  : "Free preview →"}
                               </Link>
                             ) : (
                               <span className="flex shrink-0 items-center gap-1 text-xs text-slate-500">
@@ -315,7 +362,9 @@ export default async function CourseDetailPage({
               </div>
 
               <div className="border-t border-[var(--border)] pt-4">
-                {hasContentAccess && primaryLearnHref ? (
+                {canSelfEnroll ? (
+                  <SelfEnrollButton courseId={course.id} label="Start learning — free" />
+                ) : hasContentAccess && primaryLearnHref ? (
                   <div className="space-y-2">
                     <Link href={primaryLearnHref} className="block">
                       <Button className="w-full rounded-sm font-bold shadow-none" size="lg">
@@ -339,28 +388,30 @@ export default async function CourseDetailPage({
                       Open course builder
                     </Button>
                   </Link>
-                ) : !price ? (
-                  <p className="text-sm text-[var(--text-secondary)]">Enrollment is currently unavailable.</p>
+                ) : user && course.stripe_price_id ? (
+                  <BuyCourseButton
+                    courseId={course.id}
+                    courseTitle={course.title}
+                    priceId={course.stripe_price_id}
+                    currency={priceDetails?.currency}
+                    currencies={priceDetails?.options}
+                    label="Enroll Now"
+                    className="w-full rounded-sm font-bold shadow-none"
+                  />
                 ) : user ? (
-                  course.stripe_price_id ? (
-                    <BuyCourseButton
-                      courseId={course.id}
-                      courseTitle={course.title}
-                      priceId={course.stripe_price_id}
-                      currency={priceDetails?.currency}
-                      currencies={priceDetails?.options}
-                      label="Enroll Now"
-                      className="w-full rounded-sm font-bold shadow-none"
-                    />
-                  ) : (
-                    <p className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                      Enrollment is not open for this course yet. Please check back soon.
-                    </p>
-                  )
+                  <p className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    Enrollment is not open for this course yet. Please check back soon or contact
+                    support.
+                  </p>
                 ) : (
-                  <Link href={`/login?redirect=/courses/${courseId}`} className="block">
+                  <Link
+                    href={`/login?redirect=${encodeURIComponent(`/courses/${courseId}`)}`}
+                    className="block"
+                  >
                     <Button className="w-full rounded-sm font-bold shadow-none" size="lg">
-                      Sign In to Enroll
+                      {course.access_type === "open" || !course.stripe_price_id
+                        ? "Sign in to start learning"
+                        : "Sign in to enroll"}
                     </Button>
                   </Link>
                 )}

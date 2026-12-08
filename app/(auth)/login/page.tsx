@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 
@@ -25,16 +24,6 @@ export default function LoginPage() {
       <Suspense fallback={<LoginFormFallback />}>
         <LoginForm />
       </Suspense>
-
-      <div className="mt-7 border-t border-[var(--border)] pt-6 text-sm leading-6 text-[var(--text-secondary)]">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/register"
-          className="font-bold text-brand-700 underline underline-offset-4 hover:text-brand-800"
-        >
-          Sign up
-        </Link>
-      </div>
     </div>
   );
 }

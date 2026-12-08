@@ -60,7 +60,7 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<AuthSession
 }
 
 /**
- * Verifies course access: enrollment, instructor assignment, admin, or group membership.
+ * Verifies course access: enrollment, open access, instructor, admin, or group membership.
  */
 export async function canAccessCourse(courseId: string): Promise<boolean> {
   const user = await getCurrentUser();
@@ -94,6 +94,17 @@ export async function canAccessCourse(courseId: string): Promise<boolean> {
     if (!enrollment.expires_at || new Date(enrollment.expires_at) > new Date()) {
       return true;
     }
+  }
+
+  // Published open-access courses: any signed-in learner can open content.
+  const { data: courseMeta } = await supabase
+    .from("courses")
+    .select("status, access_type")
+    .eq("id", courseId)
+    .maybeSingle<{ status: string; access_type: string }>();
+
+  if (courseMeta?.status === "published" && courseMeta.access_type === "open") {
+    return true;
   }
 
   // Group-based access (LearnDash groups → group_courses + group_users)

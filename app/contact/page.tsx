@@ -84,15 +84,16 @@ export default async function ContactPage() {
             {user ? (
               <>
                 <p className="mb-6 mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-                  Your request will be linked to your account. You can track replies in Support.
+                  Your request will be linked to your account. Track replies anytime in{" "}
+                  <Link href="/student/support" className="font-bold text-brand-700 underline">
+                    Support
+                  </Link>
+                  .
                 </p>
                 <CreateTicketForm plain />
-                <Link
-                  href="/student/support"
-                  className="mt-5 inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline"
-                >
-                  View your support tickets
-                </Link>
+                <PublicLinkButton href="/student/support" variant="tertiary" className="mt-5">
+                  Go to Support →
+                </PublicLinkButton>
               </>
             ) : (
               <>

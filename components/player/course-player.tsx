@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { List, PanelRight, X } from "lucide-react";
+import { ArrowLeft, List, PanelRight, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PlayerSidebar } from "./player-sidebar";
 import { PlayerNav } from "./player-nav";
@@ -208,6 +208,17 @@ export function CoursePlayer({
                 </div>
               </div>
             )}
+
+            {!previewMode ? (
+              <Link
+                href="/student/courses"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-[var(--border)] px-3 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="hidden sm:inline">My Learning</span>
+                <span className="sm:hidden">Exit</span>
+              </Link>
+            ) : null}
 
             {canToggleComplete && !previewMode ? (
               <PlayerCompleteButton

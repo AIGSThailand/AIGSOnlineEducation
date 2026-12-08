@@ -15,6 +15,8 @@ interface CourseCardProps {
   continueHref?: string;
   continueLabel?: string;
   progressPercent?: number;
+  /** Overrides the default Enrolled badge for expired/completed enrollments. */
+  enrollmentBadge?: "active" | "expired" | "completed";
 }
 
 export function CourseCard({
@@ -23,11 +25,18 @@ export function CourseCard({
   continueHref,
   continueLabel,
   progressPercent,
+  enrollmentBadge = "active",
 }: CourseCardProps) {
   const href = continueHref || `/courses/${course.id}`;
   const label = isEnrolled
     ? continueLabel || "Continue learning"
     : "View Course";
+  const badgeLabel =
+    enrollmentBadge === "expired"
+      ? "Expired"
+      : enrollmentBadge === "completed"
+        ? "Completed"
+        : "Enrolled";
 
   return (
     <Card className="flex flex-col overflow-hidden rounded-xl border-[var(--border)] bg-white p-0 transition-shadow hover:shadow-lg">
@@ -51,7 +60,11 @@ export function CourseCard({
           <span className="text-xs font-semibold uppercase tracking-wider text-brand-700">
             AIGS · Online course
           </span>
-          {isEnrolled && <Badge variant="default">Enrolled</Badge>}
+          {isEnrolled && (
+            <Badge variant={enrollmentBadge === "expired" ? "warning" : "default"}>
+              {badgeLabel}
+            </Badge>
+          )}
         </div>
 
         <h4 className="mb-2 line-clamp-2 text-lg font-semibold text-slate-900 dark:text-slate-100">

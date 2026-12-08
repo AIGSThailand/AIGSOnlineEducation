@@ -129,8 +129,10 @@ export default async function PublicBundlePage({ params, searchParams }: PagePro
           {isMember ? (
             <div className="space-y-3">
               <p className="text-sm font-semibold text-emerald-800">You have access to this bundle.</p>
-              <Link href="/student/courses" className="block">
-                <Button className="w-full rounded-sm font-bold shadow-none">Go to my courses</Button>
+              <Link href="/student/dashboard" className="block">
+                <Button className="w-full rounded-sm font-bold shadow-none">
+                  Continue in My Learning
+                </Button>
               </Link>
             </div>
           ) : !price ? (

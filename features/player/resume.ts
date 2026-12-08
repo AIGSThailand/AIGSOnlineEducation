@@ -25,6 +25,9 @@ export type CourseResumeCta = {
   href: string;
   label: string;
   percent: number;
+  completed: number;
+  total: number;
+  finished: boolean;
   nextTitle: string | null;
 };
 
@@ -44,6 +47,9 @@ export async function getCourseResumeCta(
         ? "Continue learning"
         : "Start learning",
     percent: resume.percent,
+    completed: resume.completed,
+    total: resume.total,
+    finished: resume.finished,
     nextTitle: resume.next?.title ?? null,
   };
 }
