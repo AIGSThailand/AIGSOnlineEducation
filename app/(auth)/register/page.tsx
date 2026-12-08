@@ -1,5 +1,15 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import { RegisterForm } from "@/components/auth/register-form";
+
+function RegisterFormFallback() {
+  return (
+    <div className="space-y-4" aria-hidden>
+      <div className="h-10 animate-pulse rounded-md bg-slate-100" />
+      <div className="h-10 animate-pulse rounded-md bg-slate-100" />
+      <div className="h-10 animate-pulse rounded-md bg-slate-100" />
+    </div>
+  );
+}
 
 export default function RegisterPage() {
   return (
@@ -13,17 +23,9 @@ export default function RegisterPage() {
         </p>
       </div>
 
-      <RegisterForm />
-
-      <div className="mt-7 border-t border-[var(--border)] pt-6 text-sm leading-6 text-[var(--text-secondary)]">
-        Already have an account?{" "}
-        <Link
-          href="/login"
-          className="font-bold text-brand-700 underline underline-offset-4 hover:text-brand-800"
-        >
-          Sign in
-        </Link>
-      </div>
+      <Suspense fallback={<RegisterFormFallback />}>
+        <RegisterForm />
+      </Suspense>
     </div>
   );
 }

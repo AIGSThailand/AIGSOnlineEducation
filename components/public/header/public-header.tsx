@@ -135,6 +135,30 @@ export function PublicHeader({
           id={panelId}
           className="border-t border-white/10 bg-[var(--brand-chrome)] px-5 py-4 lg:hidden"
         >
+          <form
+            action="/courses"
+            role="search"
+            className="mb-4 flex items-center rounded-sm bg-white p-1 pl-3"
+            onSubmit={() => setOpen(false)}
+          >
+            <label htmlFor="header-course-search-mobile" className="sr-only">
+              Search courses
+            </label>
+            <input
+              id="header-course-search-mobile"
+              name="q"
+              type="search"
+              placeholder="Search courses"
+              className="min-w-0 flex-1 rounded-sm bg-transparent py-2.5 text-sm text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-brand-300"
+            />
+            <button
+              type="submit"
+              aria-label="Search courses"
+              className="rounded-sm bg-brand-50 p-2.5 text-brand-700 hover:bg-brand-100"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          </form>
           <nav aria-label="Mobile" className="flex flex-col gap-1">
             {NAV.map((item) => (
               <Link

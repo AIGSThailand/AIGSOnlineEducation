@@ -79,7 +79,14 @@ export async function loginAction(formData: FormData): Promise<AuthActionResult>
 /**
  * Sign Up / Registration Server Action
  */
+function safeAuthRedirect(next: FormDataEntryValue | null): string | null {
+  if (typeof next !== "string") return null;
+  if (!next.startsWith("/") || next.startsWith("//") || next.includes("://")) return null;
+  return next;
+}
+
 export async function registerAction(formData: FormData): Promise<AuthActionResult> {
+  const nextPath = safeAuthRedirect(formData.get("next"));
   const rawData = {
     firstName: formData.get("firstName"),
     lastName: formData.get("lastName"),
@@ -126,11 +133,18 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
       msg.includes("user already exists") ||
       error.code === "user_already_exists"
     ) {
-      return {
-        success: false,
-        error: "An account with this email already exists. Please sign in instead.",
-        redirectUrl: `/login?email=${encodeURIComponent(validated.data.email)}&already=1`,
-      };
+      {
+        const loginQs = new URLSearchParams({
+          email: validated.data.email,
+          already: "1",
+        });
+        if (nextPath) loginQs.set("redirect", nextPath);
+        return {
+          success: false,
+          error: "An account with this email already exists. Please sign in instead.",
+          redirectUrl: `/login?${loginQs.toString()}`,
+        };
+      }
     }
     if (msg.includes("rate limit") || msg.includes("email rate")) {
       return {
@@ -169,25 +183,38 @@ export async function registerAction(formData: FormData): Promise<AuthActionResu
   // (anti-enumeration) while Confirm email is enabled — treat as duplicate.
   const identities = data.user?.identities;
   if (data.user && Array.isArray(identities) && identities.length === 0) {
+    const loginQs = new URLSearchParams({
+      email: validated.data.email,
+      already: "1",
+    });
+    if (nextPath) loginQs.set("redirect", nextPath);
     return {
       success: false,
       error: "An account with this email already exists. Please sign in instead.",
-      redirectUrl: `/login?email=${encodeURIComponent(validated.data.email)}&already=1`,
+      redirectUrl: `/login?${loginQs.toString()}`,
     };
   }
 
   // Email confirmation required — no session yet. Send user to login with guidance.
   if (data.user && !data.session) {
+    const loginQs = new URLSearchParams({
+      email: validated.data.email,
+      registered: "1",
+    });
+    if (nextPath) loginQs.set("redirect", nextPath);
     return {
       success: true,
       message:
         "Account created. Check your email to confirm, then sign in. If you already confirmed, you can sign in now.",
-      redirectUrl: `/login?email=${encodeURIComponent(validated.data.email)}&registered=1`,
+      redirectUrl: `/login?${loginQs.toString()}`,
     };
   }
 
-  // Immediate session (confirm-email off) — go to role dashboard from profile when possible.
+  // Immediate session (confirm-email off) — return to course/enroll funnel when provided.
   if (data.session && data.user) {
+    if (nextPath) {
+      return { success: true, redirectUrl: nextPath };
+    }
     const { data: profile } = await supabase
       .from("profiles")
       .select("role")

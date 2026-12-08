@@ -25,9 +25,13 @@ export default async function HelpPage() {
         <HelpFaqs />
         <section className="mt-12 border-t border-[var(--border)] pt-10 text-center">
           <h2 className="text-2xl font-bold">Can’t find what you’re looking for?</h2>
-          <p className="mt-3 text-[var(--text-secondary)]">Get in touch with the AIGS team.</p>
-          <PublicLinkButton href="/contact" className="mt-6">
-            Contact us
+          <p className="mt-3 text-[var(--text-secondary)]">
+            {user
+              ? "Open a support ticket from your account — replies stay linked to your learning."
+              : "Get in touch with the AIGS team."}
+          </p>
+          <PublicLinkButton href={user ? "/student/support" : "/contact"} className="mt-6">
+            {user ? "Open a support ticket" : "Contact us"}
           </PublicLinkButton>
         </section>
       </div>

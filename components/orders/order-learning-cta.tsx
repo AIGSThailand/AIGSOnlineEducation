@@ -12,6 +12,9 @@ interface OrderLearningCtaProps {
   size?: "sm" | "md" | "lg";
   /** When true, render a short paid-success banner above the buttons. */
   showPaidBanner?: boolean;
+  /** Prefer resume/player deep link after purchase. */
+  learnHref?: string | null;
+  learnLabel?: string | null;
 }
 
 /** Primary post-purchase learning actions for paid orders. */
@@ -23,9 +26,14 @@ export function OrderLearningCta({
   groupName,
   size = "sm",
   showPaidBanner = false,
+  learnHref = null,
+  learnLabel = null,
 }: OrderLearningCtaProps) {
   if (status !== "paid") return null;
   if (!courseId && !groupId) return null;
+
+  const courseHref = learnHref || (courseId ? `/courses/${courseId}` : null);
+  const courseLabel = learnLabel || "Start learning";
 
   return (
     <div className="space-y-3">
@@ -39,11 +47,11 @@ export function OrderLearningCta({
         </div>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        {courseId ? (
-          <Link href={`/courses/${courseId}`}>
+        {courseHref ? (
+          <Link href={courseHref}>
             <Button type="button" size={size}>
               <BookOpen className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-              Start learning
+              {courseLabel}
             </Button>
           </Link>
         ) : null}

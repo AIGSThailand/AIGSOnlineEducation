@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { registerAction } from "@/lib/auth/actions";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
@@ -12,6 +12,12 @@ import { Alert } from "@/components/ui/alert";
 
 export function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get("redirect");
+  const loginHref = redirectParam
+    ? `/login?redirect=${encodeURIComponent(redirectParam)}`
+    : "/login";
+
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -24,12 +30,12 @@ export function RegisterForm() {
 
     try {
       const formData = new FormData(event.currentTarget);
+      if (redirectParam) formData.set("next", redirectParam);
       const result = await registerAction(formData);
 
       if (!result.success) {
         setErrorMessage(result.error);
         setIsLoading(false);
-        // Existing account → send to login after a short moment so the message is readable
         if (result.redirectUrl?.includes("/login")) {
           window.setTimeout(() => {
             router.push(result.redirectUrl!);
@@ -70,7 +76,7 @@ export function RegisterForm() {
       {errorMessage && (
         <Alert variant="error" title="Registration Error">
           {errorMessage}{" "}
-          <Link href="/login" className="font-semibold underline">
+          <Link href={loginHref} className="font-semibold underline">
             Sign in
           </Link>
         </Alert>
@@ -78,11 +84,11 @@ export function RegisterForm() {
 
       {successMessage && (
         <Alert variant="success" title="Account Created">
-          {successMessage} Redirecting to sign in…
+          {successMessage} Redirecting…
         </Alert>
       )}
 
-      <GoogleSignInButton />
+      <GoogleSignInButton next={redirectParam} />
 
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-[var(--border)]" />
@@ -91,54 +97,64 @@ export function RegisterForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label htmlFor="firstName" required>
-            First name
-          </Label>
-          <Input id="firstName" name="firstName" placeholder="Jane" required />
+        {redirectParam ? <input type="hidden" name="next" value={redirectParam} /> : null}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="firstName" required>
+              First name
+            </Label>
+            <Input id="firstName" name="firstName" placeholder="Jane" required />
+          </div>
+          <div>
+            <Label htmlFor="lastName" required>
+              Last name
+            </Label>
+            <Input id="lastName" name="lastName" placeholder="Doe" required />
+          </div>
         </div>
+
         <div>
-          <Label htmlFor="lastName" required>
-            Last name
+          <Label htmlFor="email" required>
+            Email address
           </Label>
-          <Input id="lastName" name="lastName" placeholder="Doe" required />
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="jane.doe@example.com"
+            autoComplete="email"
+            required
+          />
         </div>
-      </div>
 
-      <div>
-        <Label htmlFor="email" required>
-          Email address
-        </Label>
-        <Input
-          id="email"
-          name="email"
-          type="email"
-          placeholder="jane.doe@example.com"
-          autoComplete="email"
-          required
-        />
-      </div>
+        <div>
+          <Label htmlFor="password" required>
+            Password
+          </Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="Minimum 8 characters"
+            autoComplete="new-password"
+            required
+          />
+        </div>
 
-      <div>
-        <Label htmlFor="password" required>
-          Password
-        </Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          placeholder="Minimum 8 characters"
-          autoComplete="new-password"
-          required
-        />
-      </div>
-
-      <Button type="submit" className="w-full" isLoading={isLoading}>
-        Create Account
-      </Button>
+        <Button type="submit" className="w-full" isLoading={isLoading}>
+          Create Account
+        </Button>
       </form>
+
+      <p className="border-t border-[var(--border)] pt-6 text-sm leading-6 text-[var(--text-secondary)]">
+        Already have an account?{" "}
+        <Link
+          href={loginHref}
+          className="font-bold text-brand-700 underline underline-offset-4 hover:text-brand-800"
+        >
+          Sign in
+        </Link>
+      </p>
     </div>
   );
 }
-

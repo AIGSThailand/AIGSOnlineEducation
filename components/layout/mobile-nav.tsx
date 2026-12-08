@@ -67,9 +67,9 @@ export function MobileNav({ role, badges }: MobileNavProps) {
       ],
       student: [
         { label: "Dashboard", href: "/student/dashboard", icon: LayoutDashboard },
-        { label: "My Courses", href: "/student/courses", icon: BookOpen },
-            { label: "Saved Lessons", href: "/student/bookmarks", icon: Bookmark },
-        { label: "Catalog", href: "/courses", icon: GraduationCap },
+        { label: "My Learning", href: "/student/courses", icon: BookOpen },
+        { label: "Saved Lessons", href: "/student/bookmarks", icon: Bookmark },
+        { label: "Course Catalog", href: "/courses", icon: GraduationCap },
         { label: "Certificates", href: "/student/certificates", icon: Award },
         { label: "Orders", href: "/student/orders", icon: ShoppingBag },
         { label: "Announcements", href: "/student/announcements", icon: Megaphone },
@@ -92,7 +92,10 @@ export function MobileNav({ role, badges }: MobileNavProps) {
         <div className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-[var(--border)] bg-white p-4">
           <nav className="space-y-1">
             {navItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive =
+                item.href === "/admin/settings" || item.href === "/student/settings"
+                  ? pathname === item.href
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
 
               return (

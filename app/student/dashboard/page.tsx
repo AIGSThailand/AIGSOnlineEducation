@@ -28,11 +28,29 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
   const user = await getCurrentUser();
   const supabase = await createClient();
 
+  let checkoutMessage: { tone: "success" | "error"; text: string } | null = null;
   if (user && searchParams?.session_id) {
     const fulfilled = await fulfillCheckoutSessionForUser(searchParams.session_id, user.id);
-    if (!fulfilled.ok) {
+    if (fulfilled.ok) {
+      checkoutMessage = {
+        tone: "success",
+        text:
+          fulfilled.kind === "group"
+            ? `Payment confirmed — you are enrolled in ${fulfilled.enrolled} course(s) from this bundle. Open a course below to start learning.`
+            : "Payment confirmed — you are enrolled. Open the course below to start learning.",
+      };
+    } else {
+      checkoutMessage = {
+        tone: "error",
+        text: `Payment was received, but enrollment could not be confirmed yet (${fulfilled.error}). Refresh this page or contact support if access stays locked.`,
+      };
       console.error("[Student dashboard checkout fulfill]", fulfilled.error);
     }
+  } else if (searchParams?.success === "1" || searchParams?.checkout === "success") {
+    checkoutMessage = {
+      tone: "success",
+      text: "Payment received. Your enrollment should appear below — open a course to start learning.",
+    };
   }
 
   // Fetch active enrollments with course details
@@ -73,12 +91,6 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
     (e) => !e.expires_at || new Date(e.expires_at).getTime() > now
   );
 
-  const { count: completedLessonsCount } = await supabase
-    .from("lesson_progress")
-    .select("*", { count: "exact", head: true })
-    .eq("student_id", user?.id || "")
-    .eq("completed", true);
-
   const activeCourses: CourseWithInstructors[] = activeEnrollments
     .map((e) => (Array.isArray(e.course) ? e.course[0] : e.course))
     .filter((c): c is CourseWithInstructors => !!c);
@@ -86,23 +98,6 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
   const announcements = await listActiveAnnouncements(5);
   const certificateCount = user?.id ? await countMyEarnedCertificates(user.id) : 0;
   const unpaidOrders = user?.id ? await listUnpaidOrdersForUser(user.id, 5) : [];
-  const checkoutJustCompleted = Boolean(searchParams?.session_id || searchParams?.success === "1");
-
-  const { data: recent } =
-    activeCourses.length && user
-      ? await supabase
-          .from("step_progress")
-          .select("course_id")
-          .eq("student_id", user.id)
-          .in(
-            "course_id",
-            activeCourses.map((course) => course.id)
-          )
-          .order("updated_at", { ascending: false })
-          .limit(1)
-          .maybeSingle<{ course_id: string }>()
-      : { data: null };
-  const resumeCourseId = recent?.course_id || activeCourses[0]?.id;
 
   const courseResumeById = new Map(
     user
@@ -117,6 +112,47 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
       : []
   );
 
+  const completedStepsCount = Array.from(courseResumeById.values()).reduce(
+    (sum, cta) => sum + cta.completed,
+    0
+  );
+
+  // Prefer most recent incomplete activity; fall back to highest incomplete %, then any active course.
+  const { data: recentRows } =
+    activeCourses.length && user
+      ? await supabase
+          .from("step_progress")
+          .select("course_id, updated_at")
+          .eq("student_id", user.id)
+          .in(
+            "course_id",
+            activeCourses.map((course) => course.id)
+          )
+          .order("updated_at", { ascending: false })
+          .limit(20)
+      : { data: null as { course_id: string; updated_at: string }[] | null };
+
+  const incompleteCourseIds = activeCourses
+    .filter((course) => {
+      const cta = courseResumeById.get(course.id);
+      return cta && !cta.finished;
+    })
+    .map((course) => course.id);
+
+  const recentIncomplete = (recentRows || []).find((row) =>
+    incompleteCourseIds.includes(row.course_id)
+  );
+
+  const highestIncomplete = incompleteCourseIds
+    .map((id) => ({ id, percent: courseResumeById.get(id)?.percent ?? 0 }))
+    .sort((a, b) => b.percent - a.percent)[0];
+
+  const resumeCourseId =
+    recentIncomplete?.course_id ||
+    highestIncomplete?.id ||
+    activeCourses.find((c) => courseResumeById.has(c.id))?.id ||
+    activeCourses[0]?.id;
+
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -124,7 +160,7 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand-700">
             Your AIGS learning space
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">My Learning</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
           <p className="mt-2 text-sm text-slate-500">
             Take the next step in your gemology journey.
           </p>
@@ -134,12 +170,16 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
         </Link>
       </div>
 
-      {checkoutJustCompleted ? (
+      {checkoutMessage ? (
         <div
-          className="rounded-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className={
+            checkoutMessage.tone === "success"
+              ? "rounded-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+              : "rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          }
           role="status"
         >
-          Payment received. Your enrollment should appear below — open a course to start learning.
+          {checkoutMessage.text}
         </div>
       ) : null}
 
@@ -155,9 +195,9 @@ export default async function StudentDashboardPage({ searchParams }: StudentDash
           icon={BookOpen}
         />
         <StatCard
-          title="Completed Lessons"
-          value={completedLessonsCount ?? 0}
-          description="Lessons finished"
+          title="Learning steps"
+          value={completedStepsCount}
+          description="Steps completed across courses"
           icon={CheckCircle}
         />
         <StatCard

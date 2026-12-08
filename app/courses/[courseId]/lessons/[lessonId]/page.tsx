@@ -44,7 +44,7 @@ export default async function LessonPage({ params, searchParams }: LessonPagePro
         <Card className="p-8">
           <h2 className="text-xl font-bold text-slate-900">Access Restricted</h2>
           <p className="mt-2 text-sm text-slate-600">
-            You must be enrolled in this course with an active subscription to access its lessons.
+            You need an active enrollment in this course to access its lessons.
           </p>
           <Link
             href={`/courses/${courseId}`}

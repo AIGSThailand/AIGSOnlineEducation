@@ -170,6 +170,13 @@ export function PlayerSidebar({
         <ChevronRight className="h-4 w-4 rotate-180 opacity-80" aria-hidden />
         <span className="truncate">{courseTitle}</span>
       </Link>
+      <Link
+        href="/student/courses"
+        className="border-b border-[var(--border)] px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+        onClick={onNavigate}
+      >
+        ← My Learning
+      </Link>
 
       <div className="flex-1 overflow-y-auto px-3 py-4">
         {sections.map((section, index) => {
