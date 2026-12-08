@@ -1,5 +1,8 @@
+"use client";
+
 import type { SVGProps } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { BrandLogo } from "@/components/public/brand-logo";
 
 function SocialIcon({ children, ...props }: SVGProps<SVGSVGElement>) {
@@ -42,18 +45,6 @@ function LinkedInIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-const EXPLORE = [
-  { href: "/courses", label: "Courses" },
-  { href: "/#about-aigs", label: "About AIGS" },
-  { href: "/help", label: "Help & FAQs" },
-  { href: "/contact", label: "Contact us" },
-] as const;
-
-const ACCOUNT = [
-  { href: "/login", label: "Sign in" },
-  { href: "/register", label: "Create account" },
-] as const;
-
 const SOCIAL = [
   {
     href: "https://www.facebook.com/Asian-Institute-of-Gemological-Sciences-184088870683",
@@ -66,25 +57,37 @@ const SOCIAL = [
 ] as const;
 
 export function PublicFooter() {
+  const t = useTranslations("Nav");
+  const tPublic = useTranslations("Public");
+  const tContact = useTranslations("Contact");
   const year = new Date().getUTCFullYear();
+
+  const explore = [
+    { href: "/courses" as const, label: t("courses") },
+    { href: "/#about-aigs" as const, label: t("about") },
+    { href: "/help" as const, label: t("help") },
+    { href: "/contact" as const, label: t("contact") },
+  ];
+
+  const account = [
+    { href: "/login" as const, label: t("signIn") },
+    { href: "/register" as const, label: t("createAccount") },
+  ];
 
   return (
     <footer className="border-t border-white/10 bg-[var(--brand-chrome)] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-8 sm:py-16 md:grid-cols-2 lg:grid-cols-4">
         <div className="lg:col-span-1">
           <BrandLogo variant="white" />
-          <p className="mt-4 max-w-xs text-sm leading-6 text-white/75">
-            Asian Institute of Gemological Sciences — professional gemology education for an
-            international audience.
-          </p>
+          <p className="mt-4 max-w-xs text-sm leading-6 text-white/75">{tPublic("footerBlurb")}</p>
         </div>
 
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
-            Explore
+            {t("explore")}
           </p>
           <ul className="mt-4 space-y-2 text-sm">
-            {EXPLORE.map((item) => (
+            {explore.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="text-white/80 hover:text-white">
                   {item.label}
@@ -96,10 +99,10 @@ export function PublicFooter() {
 
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
-            Account
+            {t("account")}
           </p>
           <ul className="mt-4 space-y-2 text-sm">
-            {ACCOUNT.map((item) => (
+            {account.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="text-white/80 hover:text-white">
                   {item.label}
@@ -111,7 +114,7 @@ export function PublicFooter() {
 
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
-            Contact
+            {tContact("contactAigs")}
           </p>
           <address className="mt-4 space-y-2 text-sm not-italic leading-6 text-white/80">
             <p>
@@ -142,7 +145,7 @@ export function PublicFooter() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-5 text-xs text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p>© {year} Asian Institute of Gemological Sciences. All rights reserved.</p>
+          <p>{tPublic("copyright", { year })}</p>
           <nav aria-label="Social media">
             <ul className="flex items-center gap-1">
               {SOCIAL.map((item) => (

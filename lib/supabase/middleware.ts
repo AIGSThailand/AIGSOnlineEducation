@@ -1,16 +1,28 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientEnv } from "@/lib/env/client";
+import { stripLocalePrefix, withLocalePrefix } from "@/i18n/path";
 import type { Database, UserRole } from "@/types/database.types";
+
+function copyCookies(from: NextResponse, to: NextResponse) {
+  from.cookies.getAll().forEach((cookie) => {
+    to.cookies.set(cookie.name, cookie.value);
+  });
+}
 
 /**
  * Middleware session handler: refreshes expired Supabase session cookies
- * and performs role-aware protected route enforcement.
+ * and performs role-aware protected route enforcement (locale-aware).
  */
-export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
+export async function updateSession(
+  request: NextRequest,
+  baseResponse?: NextResponse
+) {
+  let supabaseResponse =
+    baseResponse ??
+    NextResponse.next({
+      request,
+    });
 
   let supabaseUrl: string | undefined;
   let supabaseKey: string | undefined;
@@ -35,9 +47,6 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet: { name: string; value: string; options?: CookieOptions }[]) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        supabaseResponse = NextResponse.next({
-          request,
-        });
         cookiesToSet.forEach(({ name, value, options }) =>
           supabaseResponse.cookies.set(name, value, options as CookieOptions)
         );
@@ -49,7 +58,8 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
+  const rawPathname = request.nextUrl.pathname;
+  const { locale, pathnameWithoutLocale: pathname } = stripLocalePrefix(rawPathname);
 
   const isProtectedRoute =
     pathname.startsWith("/admin") ||
@@ -58,9 +68,11 @@ export async function updateSession(request: NextRequest) {
 
   if (isProtectedRoute && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = withLocalePrefix("/login", locale);
     url.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    copyCookies(supabaseResponse, redirectResponse);
+    return redirectResponse;
   }
 
   if (user && isProtectedRoute) {
@@ -74,14 +86,21 @@ export async function updateSession(request: NextRequest) {
 
     if (pathname.startsWith("/admin") && role !== "admin") {
       const url = request.nextUrl.clone();
-      url.pathname = role === "instructor" ? "/instructor/dashboard" : "/student/dashboard";
-      return NextResponse.redirect(url);
+      url.pathname = withLocalePrefix(
+        role === "instructor" ? "/instructor/dashboard" : "/student/dashboard",
+        locale
+      );
+      const redirectResponse = NextResponse.redirect(url);
+      copyCookies(supabaseResponse, redirectResponse);
+      return redirectResponse;
     }
 
     if (pathname.startsWith("/instructor") && role !== "instructor" && role !== "admin") {
       const url = request.nextUrl.clone();
-      url.pathname = "/student/dashboard";
-      return NextResponse.redirect(url);
+      url.pathname = withLocalePrefix("/student/dashboard", locale);
+      const redirectResponse = NextResponse.redirect(url);
+      copyCookies(supabaseResponse, redirectResponse);
+      return redirectResponse;
     }
   }
 
@@ -99,14 +118,16 @@ export async function updateSession(request: NextRequest) {
     const redirectUrl = request.nextUrl.clone();
 
     if (role === "admin") {
-      redirectUrl.pathname = "/admin/dashboard";
+      redirectUrl.pathname = withLocalePrefix("/admin/dashboard", locale);
     } else if (role === "instructor") {
-      redirectUrl.pathname = "/instructor/dashboard";
+      redirectUrl.pathname = withLocalePrefix("/instructor/dashboard", locale);
     } else {
-      redirectUrl.pathname = "/student/dashboard";
+      redirectUrl.pathname = withLocalePrefix("/student/dashboard", locale);
     }
 
-    return NextResponse.redirect(redirectUrl);
+    const redirectResponse = NextResponse.redirect(redirectUrl);
+    copyCookies(supabaseResponse, redirectResponse);
+    return redirectResponse;
   }
 
   return supabaseResponse;

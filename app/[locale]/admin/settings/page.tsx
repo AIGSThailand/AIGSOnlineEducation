@@ -16,12 +16,23 @@ export default async function AdminSettingsPage() {
         </p>
       </div>
       <PlatformSettingsForm settings={settings} />
-      <p className="text-sm text-slate-600">
-        <Link href="/admin/settings/email" className="font-medium text-brand-700 hover:underline">
-          Email settings
-        </Link>{" "}
-        — SMTP, templates, and send log for this environment.
-      </p>
+      <div className="space-y-2 text-sm text-slate-600">
+        <p>
+          <Link href="/admin/settings/email" className="font-medium text-brand-700 hover:underline">
+            Email settings
+          </Link>{" "}
+          — SMTP, templates, and send log for this environment.
+        </p>
+        <p>
+          <Link
+            href="/admin/settings/translations"
+            className="font-medium text-brand-700 hover:underline"
+          >
+            Translations
+          </Link>{" "}
+          — edit English, Thai, and Chinese UI chrome strings.
+        </p>
+      </div>
     </div>
   );
 }

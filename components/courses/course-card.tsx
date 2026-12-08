@@ -1,4 +1,7 @@
-import Link from "next/link";
+"use client";
+
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { BookOpen, User } from "lucide-react";
@@ -27,16 +30,17 @@ export function CourseCard({
   progressPercent,
   enrollmentBadge = "active",
 }: CourseCardProps) {
+  const t = useTranslations("Student");
   const href = continueHref || `/courses/${course.id}`;
   const label = isEnrolled
-    ? continueLabel || "Continue learning"
-    : "View Course";
+    ? continueLabel || t("continueLearning")
+    : t("viewCourse");
   const badgeLabel =
     enrollmentBadge === "expired"
-      ? "Expired"
+      ? t("expired")
       : enrollmentBadge === "completed"
-        ? "Completed"
-        : "Enrolled";
+        ? t("completed")
+        : t("enrolled");
 
   return (
     <Card className="flex flex-col overflow-hidden rounded-xl border-[var(--border)] bg-white p-0 transition-shadow hover:shadow-lg">
