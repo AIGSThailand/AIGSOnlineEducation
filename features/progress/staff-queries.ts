@@ -11,6 +11,7 @@ export type CourseOption = { id: string; title: string };
 
 export type EnrollmentProgressRow = {
   enrollmentId: string;
+  studentId: string;
   studentName: string;
   email: string;
   courseId: string;
@@ -204,6 +205,7 @@ function summarize(
   const total = flatSteps.length;
   return {
     enrollmentId: enrollment.id,
+    studentId: enrollment.student_id,
     studentName: student.name,
     email: student.email,
     courseId: enrollment.course_id,
@@ -396,6 +398,58 @@ export async function listEnrollmentProgress(rawCourseId?: string): Promise<{
   );
 
   return { courses: courseRows || [], rows, selectedCourseId };
+}
+
+/** Enrollments + progress for one student (admin: all; instructor: own courses only). */
+export async function listEnrollmentProgressForStudent(
+  studentId: string
+): Promise<EnrollmentProgressRow[]> {
+  if (!/^[0-9a-f-]{36}$/i.test(studentId)) return [];
+  const allowed = await staffCourseIds();
+  if (allowed && allowed.length === 0) return [];
+
+  const supabase = await createClient();
+  const enrollments = await fetchPaged<EnrollmentRecord>((from, to) => {
+    let query = supabase
+      .from("enrollments")
+      .select(
+        `
+        id,
+        status,
+        enrolled_at,
+        student_id,
+        course_id,
+        wordpress_enrollment_id,
+        stripe_subscription_id,
+        student:profiles!enrollments_student_id_fkey(email, first_name, last_name),
+        course:courses!enrollments_course_id_fkey(id, title)
+      `
+      )
+      .eq("student_id", studentId)
+      .order("enrolled_at", { ascending: false })
+      .order("id", { ascending: true });
+    if (allowed) query = query.in("course_id", allowed);
+    return query.range(from, to);
+  });
+
+  const courseIds = Array.from(new Set(enrollments.map((row) => row.course_id)));
+  const curricula = new Map<string, Curriculum>();
+  await Promise.all(
+    courseIds.map(async (courseId) => {
+      const curriculum = await loadCurriculum(courseId);
+      if (curriculum) curricula.set(courseId, curriculum);
+    })
+  );
+  const progress = await loadProgress(courseIds);
+
+  return enrollments.map((enrollment) =>
+    summarize(
+      enrollment,
+      curricula.get(enrollment.course_id),
+      progress.steps.get(pairKey(enrollment.student_id, enrollment.course_id)) || new Map(),
+      progress.lessons.get(pairKey(enrollment.student_id, enrollment.course_id)) || new Map()
+    )
+  );
 }
 
 export async function getEnrollmentProgress(enrollmentId: string): Promise<EnrollmentProgressDetail | null> {

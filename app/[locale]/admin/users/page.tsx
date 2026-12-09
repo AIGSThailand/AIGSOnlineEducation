@@ -190,12 +190,22 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                           {u.lastSignInAt ? formatDateTime(u.lastSignInAt) : "Never"}
                         </td>
                         <td className="px-4 py-4">
-                          <UserAccountActions
-                            userId={u.id}
-                            emailConfirmed={!!u.emailConfirmedAt}
-                            isBanned={isBanned}
-                            isSelf={isSelf}
-                          />
+                          <div className="flex flex-col items-start gap-2">
+                            {u.role === "student" ? (
+                              <Link
+                                href={`/admin/students/${u.id}`}
+                                className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+                              >
+                                Student record
+                              </Link>
+                            ) : null}
+                            <UserAccountActions
+                              userId={u.id}
+                              emailConfirmed={!!u.emailConfirmedAt}
+                              isBanned={isBanned}
+                              isSelf={isSelf}
+                            />
+                          </div>
                         </td>
                       </tr>
                     );

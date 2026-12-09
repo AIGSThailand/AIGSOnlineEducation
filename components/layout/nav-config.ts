@@ -16,6 +16,7 @@ import {
   Languages,
   ShoppingBag,
   Bookmark,
+  Contact,
   type LucideIcon,
 } from "lucide-react";
 
@@ -65,7 +66,10 @@ export const roleNavSections: Record<UserRole, NavSection[]> = {
     },
     {
       title: "People",
-      items: [{ label: "Users & Roles", href: "/admin/users", icon: Users }],
+      items: [
+        { label: "Students", href: "/admin/students", icon: Contact },
+        { label: "Users & Roles", href: "/admin/users", icon: Users },
+      ],
     },
     {
       title: "System",

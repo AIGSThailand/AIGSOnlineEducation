@@ -15,6 +15,7 @@ export default async function AdminEnrollmentProgressPage({
       detail={detail}
       backHref="/admin/enrollments"
       backLabel="Enrollments"
+      studentRecordHref={`/admin/students/${detail.studentId}`}
     />
   );
 }
