@@ -40,6 +40,6 @@ If the email already exists when creating a new student, the existing profile is
 
 - `orders.status`: `pending` | `paid` | `refunded` | `failed` | `cancelled`
 - `orders.payment_channel`: `stripe` | `cash` | `bank_transfer` | `card_pos` | `other`
-- `stripe_checkout_session_id` nullable; unique when present (required when channel is `stripe`)
+- `stripe_checkout_session_id` nullable UNIQUE constraint (multiple NULLs allowed for offline; required when channel is `stripe`). Use a constraint—not a partial unique index—so PostgREST `ON CONFLICT (stripe_checkout_session_id)` still works.
 - Optional `payment_reference`, `created_by` for offline audit
 - RLS: students read own rows; admins read all; writes via service role only
