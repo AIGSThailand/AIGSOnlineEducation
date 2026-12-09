@@ -4,10 +4,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CreditCard, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { OrderPaymentChannel } from "@/features/orders/types";
 
 type ContinuePaymentButtonProps = {
   orderId: string;
   status: string;
+  paymentChannel?: OrderPaymentChannel | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 };
@@ -17,11 +19,13 @@ const RESUMABLE = new Set(["pending", "failed", "cancelled"]);
 export function ContinuePaymentButton({
   orderId,
   status,
+  paymentChannel = "stripe",
   size = "sm",
   className,
 }: ContinuePaymentButtonProps) {
   const [loading, setLoading] = useState(false);
 
+  if (paymentChannel !== "stripe") return null;
   if (!RESUMABLE.has(status)) return null;
 
   function handleContinue() {

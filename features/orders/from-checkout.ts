@@ -67,6 +67,7 @@ export async function upsertOrderByCheckoutSession(
         stripe_customer_id: input.stripeCustomerId || null,
         stripe_price_id: input.stripePriceId || null,
         stripe_invoice_id: input.stripeInvoiceId || null,
+        payment_channel: "stripe",
         paid_at: paidAt,
       } as never,
       { onConflict: "stripe_checkout_session_id" }

@@ -45,6 +45,14 @@ export async function resumeOrderPayment(params: {
     return { ok: false, error: `Cannot continue payment for status “${order.status}”.`, status: 400 };
   }
 
+  if (order.paymentChannel !== "stripe" || !order.stripeCheckoutSessionId) {
+    return {
+      ok: false,
+      error: "This order was paid offline and cannot use Stripe Checkout.",
+      status: 400,
+    };
+  }
+
   // 1) Reuse existing open Checkout Session when possible
   try {
     const existing = await getStripe().checkout.sessions.retrieve(order.stripeCheckoutSessionId);
@@ -98,6 +106,7 @@ export async function resumeOrderPayment(params: {
     .from("orders")
     .update({
       status: "pending",
+      payment_channel: "stripe",
       stripe_checkout_session_id: created.session.id,
       stripe_payment_intent_id:
         typeof created.session.payment_intent === "string"

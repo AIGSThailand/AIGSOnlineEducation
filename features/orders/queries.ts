@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { OrderStatus } from "@/features/orders/types";
+import type { OrderPaymentChannel, OrderStatus } from "@/features/orders/types";
 
 export type OrderListItem = {
   id: string;
@@ -11,11 +11,15 @@ export type OrderListItem = {
   status: OrderStatus;
   currency: string;
   amountTotal: number;
-  stripeCheckoutSessionId: string;
+  stripeCheckoutSessionId: string | null;
   stripePaymentIntentId: string | null;
   stripeCustomerId: string | null;
   stripePriceId: string | null;
   stripeInvoiceId: string | null;
+  paymentChannel: OrderPaymentChannel;
+  paymentReference: string | null;
+  createdBy: string | null;
+  createdByName: string | null;
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -23,6 +27,18 @@ export type OrderListItem = {
   groupName: string | null;
   userEmail: string | null;
   userName: string | null;
+};
+
+export type OfflineOrderCatalogOption = {
+  id: string;
+  label: string;
+  stripePriceId: string | null;
+};
+
+export type OfflineOrderStudentOption = {
+  id: string;
+  label: string;
+  email: string;
 };
 
 type OrderJoinRow = {
@@ -34,23 +50,38 @@ type OrderJoinRow = {
   status: OrderStatus;
   currency: string;
   amount_total: number;
-  stripe_checkout_session_id: string;
+  stripe_checkout_session_id: string | null;
   stripe_payment_intent_id: string | null;
   stripe_customer_id: string | null;
   stripe_price_id: string | null;
   stripe_invoice_id: string | null;
+  payment_channel: OrderPaymentChannel;
+  payment_reference: string | null;
+  created_by: string | null;
   paid_at: string | null;
   created_at: string;
   updated_at: string;
   courses: { title: string } | null;
   groups: { name: string } | null;
   profiles: { email: string; first_name: string | null; last_name: string | null } | null;
+  created_by_profile: {
+    email: string;
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
 };
 
-function mapOrderRow(row: OrderJoinRow): OrderListItem {
-  const first = row.profiles?.first_name?.trim() || "";
-  const last = row.profiles?.last_name?.trim() || "";
+function displayName(
+  profile: { email: string; first_name: string | null; last_name: string | null } | null
+): string | null {
+  if (!profile) return null;
+  const first = profile.first_name?.trim() || "";
+  const last = profile.last_name?.trim() || "";
   const name = `${first} ${last}`.trim();
+  return name || profile.email || null;
+}
+
+function mapOrderRow(row: OrderJoinRow): OrderListItem {
   return {
     id: row.id,
     userId: row.user_id,
@@ -65,13 +96,17 @@ function mapOrderRow(row: OrderJoinRow): OrderListItem {
     stripeCustomerId: row.stripe_customer_id,
     stripePriceId: row.stripe_price_id,
     stripeInvoiceId: row.stripe_invoice_id,
+    paymentChannel: row.payment_channel ?? "stripe",
+    paymentReference: row.payment_reference,
+    createdBy: row.created_by,
+    createdByName: displayName(row.created_by_profile),
     paidAt: row.paid_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     courseTitle: row.courses?.title ?? null,
     groupName: row.groups?.name ?? null,
     userEmail: row.profiles?.email ?? null,
-    userName: name || null,
+    userName: displayName(row.profiles),
   };
 }
 
@@ -89,12 +124,16 @@ const ORDER_SELECT = `
   stripe_customer_id,
   stripe_price_id,
   stripe_invoice_id,
+  payment_channel,
+  payment_reference,
+  created_by,
   paid_at,
   created_at,
   updated_at,
   courses:course_id ( title ),
   groups:group_id ( name ),
-  profiles:user_id ( email, first_name, last_name )
+  profiles:user_id ( email, first_name, last_name ),
+  created_by_profile:profiles!created_by ( email, first_name, last_name )
 `;
 
 const UNPAID_STATUSES: OrderStatus[] = ["pending", "failed", "cancelled"];
@@ -106,6 +145,7 @@ export async function countUnpaidOrdersForUser(userId: string): Promise<number> 
     .from("orders")
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId)
+    .eq("payment_channel", "stripe")
     .in("status", UNPAID_STATUSES);
 
   if (error) {
@@ -115,7 +155,7 @@ export async function countUnpaidOrdersForUser(userId: string): Promise<number> 
   return count ?? 0;
 }
 
-/** Recent unpaid orders for dashboard reminders (title + continue payment). */
+/** Recent unpaid Stripe orders for dashboard reminders (title + continue payment). */
 export async function listUnpaidOrdersForUser(
   userId: string,
   limit = 5
@@ -125,6 +165,7 @@ export async function listUnpaidOrdersForUser(
     .from("orders")
     .select(ORDER_SELECT)
     .eq("user_id", userId)
+    .eq("payment_channel", "stripe")
     .in("status", UNPAID_STATUSES)
     .order("created_at", { ascending: false })
     .limit(limit)
@@ -231,4 +272,62 @@ export async function getOrderForDocumentAccess(
 ): Promise<OrderListItem | null> {
   if (isAdmin) return getOrderForAdmin(orderId);
   return getOrderForUser(orderId, userId);
+}
+
+/** Catalog picks for the offline order form. */
+export async function listOfflineOrderFormOptions(): Promise<{
+  students: OfflineOrderStudentOption[];
+  courses: OfflineOrderCatalogOption[];
+  bundles: OfflineOrderCatalogOption[];
+}> {
+  const admin = createAdminClient();
+
+  const [{ data: profiles }, { data: courses }, { data: groups }] = await Promise.all([
+    admin
+      .from("profiles")
+      .select("id, email, first_name, last_name")
+      .eq("role", "student")
+      .order("created_at", { ascending: false })
+      .limit(300)
+      .returns<
+        { id: string; email: string; first_name: string | null; last_name: string | null }[]
+      >(),
+    admin
+      .from("courses")
+      .select("id, title, stripe_price_id")
+      .in("status", ["published", "draft"])
+      .order("title", { ascending: true })
+      .limit(500)
+      .returns<{ id: string; title: string; stripe_price_id: string | null }[]>(),
+    admin
+      .from("groups")
+      .select("id, name, stripe_price_id")
+      .eq("status", "active")
+      .order("name", { ascending: true })
+      .limit(200)
+      .returns<{ id: string; name: string; stripe_price_id: string | null }[]>(),
+  ]);
+
+  const students = (profiles || []).map((p) => {
+    const name = `${p.first_name?.trim() || ""} ${p.last_name?.trim() || ""}`.trim();
+    return {
+      id: p.id,
+      email: p.email,
+      label: name ? `${name} (${p.email})` : p.email,
+    };
+  });
+
+  return {
+    students,
+    courses: (courses || []).map((c) => ({
+      id: c.id,
+      label: c.title,
+      stripePriceId: c.stripe_price_id,
+    })),
+    bundles: (groups || []).map((g) => ({
+      id: g.id,
+      label: g.name,
+      stripePriceId: g.stripe_price_id,
+    })),
+  };
 }

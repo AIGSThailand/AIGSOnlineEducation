@@ -5,7 +5,9 @@ import type { OrderStatus } from "@/features/orders/types";
 import { formatStripeAmount } from "@/lib/stripe/format-money";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
+import { PaymentChannelBadge } from "@/components/orders/payment-channel-badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 interface PageProps {
   searchParams?: { status?: string };
@@ -32,11 +34,17 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Orders</h1>
-        <p className="text-sm text-slate-500">
-          Stripe course and bundle purchases. Enrollment grants access; orders track payment.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Orders</h1>
+          <p className="text-sm text-slate-500">
+            Stripe online purchases and offline / reception payments. Enrollment grants access;
+            orders track money.
+          </p>
+        </div>
+        <Link href="/admin/orders/new">
+          <Button type="button">Record offline payment</Button>
+        </Link>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -68,6 +76,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
                   <th className="px-6 py-3">Customer</th>
                   <th className="px-6 py-3">Item</th>
                   <th className="px-6 py-3">Amount</th>
+                  <th className="px-6 py-3">Channel</th>
                   <th className="px-6 py-3">Status</th>
                   <th className="px-6 py-3">Documents</th>
                   <th className="px-6 py-3" />
@@ -76,7 +85,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
               <tbody className="divide-y divide-slate-100">
                 {orders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-8 text-center text-slate-500">
+                    <td colSpan={8} className="px-6 py-8 text-center text-slate-500">
                       No orders in this view.
                     </td>
                   </tr>
@@ -99,10 +108,17 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
                         {formatStripeAmount(order.amountTotal, order.currency)}
                       </td>
                       <td className="px-6 py-4">
+                        <PaymentChannelBadge channel={order.paymentChannel} />
+                      </td>
+                      <td className="px-6 py-4">
                         <OrderStatusBadge status={order.status} />
                       </td>
                       <td className="px-6 py-4">
-                        <OrderDocumentLinks orderId={order.id} status={order.status} />
+                        <OrderDocumentLinks
+                          orderId={order.id}
+                          status={order.status}
+                          paymentChannel={order.paymentChannel}
+                        />
                       </td>
                       <td className="px-6 py-4 text-right">
                         <Link

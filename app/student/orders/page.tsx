@@ -6,6 +6,7 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
 import { ContinuePaymentButton } from "@/components/orders/continue-payment-button";
 import { OrderLearningCta } from "@/components/orders/order-learning-cta";
+import { PaymentChannelBadge } from "@/components/orders/payment-channel-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -14,14 +15,16 @@ const UNPAID = new Set(["pending", "failed", "cancelled"]);
 export default async function StudentOrdersPage() {
   const user = await requireAuth();
   const orders = await listOrdersForUser(user.id);
-  const unpaidOrders = orders.filter((order) => UNPAID.has(order.status));
+  const unpaidOrders = orders.filter(
+    (order) => order.paymentChannel === "stripe" && UNPAID.has(order.status)
+  );
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">My orders</h1>
         <p className="text-sm text-slate-500">
-          Course and bundle purchases. Continue unpaid checkouts, or open a receipt / invoice for
+          Online and reception purchases. Continue unpaid Stripe checkouts, or open learning for
           paid orders.
         </p>
       </div>
@@ -53,6 +56,7 @@ export default async function StudentOrdersPage() {
                       {order.courseTitle || order.groupName || "Purchase"}
                     </h2>
                     <OrderStatusBadge status={order.status} />
+                    <PaymentChannelBadge channel={order.paymentChannel} />
                   </div>
                   <p className="text-sm text-slate-500">
                     {formatStripeAmount(order.amountTotal, order.currency)} ·{" "}
@@ -60,13 +64,21 @@ export default async function StudentOrdersPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <ContinuePaymentButton orderId={order.id} status={order.status} />
+                  <ContinuePaymentButton
+                    orderId={order.id}
+                    status={order.status}
+                    paymentChannel={order.paymentChannel}
+                  />
                   <OrderLearningCta
                     status={order.status}
                     courseId={order.courseId}
                     groupId={order.groupId}
                   />
-                  <OrderDocumentLinks orderId={order.id} status={order.status} />
+                  <OrderDocumentLinks
+                    orderId={order.id}
+                    status={order.status}
+                    paymentChannel={order.paymentChannel}
+                  />
                   <Link href={`/student/orders/${order.id}`}>
                     <Button size="sm" variant="secondary">
                       Details

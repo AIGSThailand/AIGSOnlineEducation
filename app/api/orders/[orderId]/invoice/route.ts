@@ -29,6 +29,12 @@ export async function GET(
   if (order.status !== "paid") {
     return NextResponse.json({ error: "Invoice is only available for paid orders." }, { status: 400 });
   }
+  if (order.paymentChannel !== "stripe" || !order.stripeCheckoutSessionId) {
+    return NextResponse.json(
+      { error: "Stripe invoices are only available for online Stripe payments." },
+      { status: 400 }
+    );
+  }
 
   const links = await resolveOrderDocumentLinks({
     stripeCheckoutSessionId: order.stripeCheckoutSessionId,

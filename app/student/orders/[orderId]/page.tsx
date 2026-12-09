@@ -7,6 +7,7 @@ import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
 import { ContinuePaymentButton } from "@/components/orders/continue-payment-button";
 import { OrderLearningCta } from "@/components/orders/order-learning-cta";
+import { PaymentChannelBadge } from "@/components/orders/payment-channel-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -25,6 +26,7 @@ export default async function StudentOrderDetailPage({ params, searchParams }: P
 
   const payError = searchParams?.pay_error?.trim() || null;
   const alreadyPaidNotice = searchParams?.pay === "already_paid";
+  const isStripe = order.paymentChannel === "stripe";
 
   return (
     <div className="space-y-6">
@@ -68,6 +70,10 @@ export default async function StudentOrderDetailPage({ params, searchParams }: P
             <OrderStatusBadge status={order.status} />
           </div>
           <div className="flex items-center justify-between gap-3">
+            <span className="text-slate-500">Payment</span>
+            <PaymentChannelBadge channel={order.paymentChannel} />
+          </div>
+          <div className="flex items-center justify-between gap-3">
             <span className="text-slate-500">Placed</span>
             <span>{new Date(order.createdAt).toLocaleString()}</span>
           </div>
@@ -75,8 +81,19 @@ export default async function StudentOrderDetailPage({ params, searchParams }: P
             <span className="text-slate-500">Paid</span>
             <span>{order.paidAt ? new Date(order.paidAt).toLocaleString() : "—"}</span>
           </div>
+          {order.paymentReference ? (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Reference</span>
+              <span>{order.paymentReference}</span>
+            </div>
+          ) : null}
           <div className="flex flex-wrap items-center gap-2 pt-2">
-            <ContinuePaymentButton orderId={order.id} status={order.status} size="md" />
+            <ContinuePaymentButton
+              orderId={order.id}
+              status={order.status}
+              paymentChannel={order.paymentChannel}
+              size="md"
+            />
             {order.status !== "paid" && order.courseId ? (
               <Link href={`/courses/${order.courseId}`}>
                 <Button variant="outline" size="sm">
@@ -97,25 +114,36 @@ export default async function StudentOrderDetailPage({ params, searchParams }: P
 
       <Card>
         <CardHeader>
-          <CardTitle>Receipt &amp; invoice</CardTitle>
+          <CardTitle>{isStripe ? "Receipt & invoice" : "Payment record"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <OrderDocumentLinks orderId={order.id} status={order.status} size="md" />
-          {order.status === "paid" ? (
-            <p className="text-xs text-slate-500">
-              Documents open on Stripe. Receipt links may ask you to confirm the email used at
-              checkout if an old link expired.
-            </p>
-          ) : order.status === "pending" ||
-            order.status === "failed" ||
-            order.status === "cancelled" ? (
-            <p className="text-xs text-slate-500">
-              Payment is not complete. Use <span className="font-medium">Continue payment</span> to
-              open Stripe Checkout again.
-            </p>
+          <OrderDocumentLinks
+            orderId={order.id}
+            status={order.status}
+            paymentChannel={order.paymentChannel}
+            size="md"
+          />
+          {isStripe ? (
+            order.status === "paid" ? (
+              <p className="text-xs text-slate-500">
+                Documents open on Stripe. Receipt links may ask you to confirm the email used at
+                checkout if an old link expired.
+              </p>
+            ) : order.status === "pending" ||
+              order.status === "failed" ||
+              order.status === "cancelled" ? (
+              <p className="text-xs text-slate-500">
+                Payment is not complete. Use <span className="font-medium">Continue payment</span> to
+                open Stripe Checkout again.
+              </p>
+            ) : (
+              <p className="text-xs text-slate-500">
+                Documents appear after the payment is marked paid.
+              </p>
+            )
           ) : (
             <p className="text-xs text-slate-500">
-              Documents appear after the payment is marked paid.
+              This purchase was recorded at reception. Contact staff if you need a paper receipt.
             </p>
           )}
         </CardContent>
