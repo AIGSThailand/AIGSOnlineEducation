@@ -38,7 +38,12 @@ export function UnpaidOrdersCallout({ orders }: UnpaidOrdersCalloutProps) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ContinuePaymentButton orderId={primary.id} status={primary.status} size="sm" />
+          <ContinuePaymentButton
+            orderId={primary.id}
+            status={primary.status}
+            paymentChannel={primary.paymentChannel}
+            size="sm"
+          />
           <Link href={extra > 0 ? "/student/orders" : `/student/orders/${primary.id}`}>
             <Button type="button" size="sm" variant="outline">
               {extra > 0 ? "View orders" : "Order details"}

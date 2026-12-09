@@ -1,19 +1,26 @@
 import { Button } from "@/components/ui/button";
 import { ExternalLink, FileText, Receipt } from "lucide-react";
+import type { OrderPaymentChannel } from "@/features/orders/types";
 
 type OrderDocumentLinksProps = {
   orderId: string;
   status: string;
+  paymentChannel?: OrderPaymentChannel | null;
   size?: "sm" | "md";
 };
 
 export function OrderDocumentLinks({
   orderId,
   status,
+  paymentChannel = "stripe",
   size = "sm",
 }: OrderDocumentLinksProps) {
   if (status !== "paid") {
     return <span className="text-xs text-slate-400">—</span>;
+  }
+
+  if (paymentChannel !== "stripe") {
+    return <span className="text-xs text-slate-500">Offline — no Stripe docs</span>;
   }
 
   return (

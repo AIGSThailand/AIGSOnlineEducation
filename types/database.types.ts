@@ -9,6 +9,12 @@ export type CourseStepType = "lesson" | "topic" | "quiz";
 export type EnrollmentStatus = "active" | "completed" | "cancelled" | "expired";
 export type EnrollmentSource = "manual" | "stripe" | "migration" | "group" | "admin";
 export type OrderStatus = "pending" | "paid" | "refunded" | "failed" | "cancelled";
+export type OrderPaymentChannel =
+  | "stripe"
+  | "cash"
+  | "bank_transfer"
+  | "card_pos"
+  | "other";
 export type GroupStatus = "active" | "archived";
 export type AnnouncementStatus = "draft" | "published" | "archived";
 export type AnnouncementAudience = "all" | "students" | "instructors" | "admins";
@@ -1118,11 +1124,14 @@ export interface Database {
           status: OrderStatus;
           currency: string;
           amount_total: number;
-          stripe_checkout_session_id: string;
+          stripe_checkout_session_id: string | null;
           stripe_payment_intent_id: string | null;
           stripe_customer_id: string | null;
           stripe_price_id: string | null;
           stripe_invoice_id: string | null;
+          payment_channel: OrderPaymentChannel;
+          payment_reference: string | null;
+          created_by: string | null;
           paid_at: string | null;
           created_at: string;
           updated_at: string;
@@ -1136,11 +1145,14 @@ export interface Database {
           status?: OrderStatus;
           currency: string;
           amount_total?: number;
-          stripe_checkout_session_id: string;
+          stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_customer_id?: string | null;
           stripe_price_id?: string | null;
           stripe_invoice_id?: string | null;
+          payment_channel?: OrderPaymentChannel;
+          payment_reference?: string | null;
+          created_by?: string | null;
           paid_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -1154,11 +1166,14 @@ export interface Database {
           status?: OrderStatus;
           currency?: string;
           amount_total?: number;
-          stripe_checkout_session_id?: string;
+          stripe_checkout_session_id?: string | null;
           stripe_payment_intent_id?: string | null;
           stripe_customer_id?: string | null;
           stripe_price_id?: string | null;
           stripe_invoice_id?: string | null;
+          payment_channel?: OrderPaymentChannel;
+          payment_reference?: string | null;
+          created_by?: string | null;
           paid_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -1395,6 +1410,7 @@ export interface Database {
       course_step_type: CourseStepType;
       certificate_rule_source_type: CertificateRuleSourceType;
       group_status: GroupStatus;
+      order_payment_channel: OrderPaymentChannel;
       announcement_status: AnnouncementStatus;
       announcement_audience: AnnouncementAudience;
       support_ticket_status: SupportTicketStatus;

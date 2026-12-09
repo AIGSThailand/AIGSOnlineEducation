@@ -9,7 +9,7 @@ export async function materializeGroupCourseEnrollments(options: {
   userId: string;
   groupId: string;
   courseIds: string[];
-  enrollmentSource: "group" | "stripe";
+  enrollmentSource: "group" | "stripe" | "admin";
   sourceReference: string;
   stripeCheckoutSessionId?: string | null;
   stripePaymentIntentId?: string | null;

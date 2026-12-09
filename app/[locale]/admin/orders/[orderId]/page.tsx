@@ -5,6 +5,7 @@ import { getOrderForAdmin } from "@/features/orders/queries";
 import { formatStripeAmount } from "@/lib/stripe/format-money";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
+import { PaymentChannelBadge } from "@/components/orders/payment-channel-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface PageProps {
@@ -15,6 +16,8 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
   await requireAdmin();
   const order = await getOrderForAdmin(params.orderId);
   if (!order) notFound();
+
+  const isStripe = order.paymentChannel === "stripe";
 
   return (
     <div className="space-y-6">
@@ -37,6 +40,10 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
               <OrderStatusBadge status={order.status} />
             </div>
             <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Channel</span>
+              <PaymentChannelBadge channel={order.paymentChannel} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
               <span className="text-slate-500">Amount</span>
               <span className="font-semibold text-slate-900">
                 {formatStripeAmount(order.amountTotal, order.currency)}
@@ -50,6 +57,22 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
               <span className="text-slate-500">Paid</span>
               <span>{order.paidAt ? new Date(order.paidAt).toLocaleString() : "—"}</span>
             </div>
+            {order.paymentReference ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-slate-500">Reference</span>
+                <span className="text-right font-medium text-slate-900">
+                  {order.paymentReference}
+                </span>
+              </div>
+            ) : null}
+            {order.createdByName || order.createdBy ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-slate-500">Recorded by</span>
+                <span className="text-right text-slate-900">
+                  {order.createdByName || order.createdBy}
+                </span>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between gap-3">
               <span className="text-slate-500">Item</span>
               <span className="text-right font-medium text-slate-900">
@@ -104,34 +127,50 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Stripe &amp; documents</CardTitle>
+            <CardTitle>{isStripe ? "Stripe & documents" : "Payment details"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
-            <OrderDocumentLinks orderId={order.id} status={order.status} size="md" />
-            <dl className="grid gap-2 sm:grid-cols-2">
-              <div>
-                <dt className="text-slate-500">Checkout session</dt>
-                <dd className="break-all font-mono text-xs">{order.stripeCheckoutSessionId}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Payment intent</dt>
-                <dd className="break-all font-mono text-xs">
-                  {order.stripePaymentIntentId || "—"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Invoice</dt>
-                <dd className="break-all font-mono text-xs">{order.stripeInvoiceId || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Price</dt>
-                <dd className="break-all font-mono text-xs">{order.stripePriceId || "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Customer</dt>
-                <dd className="break-all font-mono text-xs">{order.stripeCustomerId || "—"}</dd>
-              </div>
-            </dl>
+            <OrderDocumentLinks
+              orderId={order.id}
+              status={order.status}
+              paymentChannel={order.paymentChannel}
+              size="md"
+            />
+            {isStripe ? (
+              <dl className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <dt className="text-slate-500">Checkout session</dt>
+                  <dd className="break-all font-mono text-xs">
+                    {order.stripeCheckoutSessionId || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Payment intent</dt>
+                  <dd className="break-all font-mono text-xs">
+                    {order.stripePaymentIntentId || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Invoice</dt>
+                  <dd className="break-all font-mono text-xs">{order.stripeInvoiceId || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Price</dt>
+                  <dd className="break-all font-mono text-xs">{order.stripePriceId || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Customer</dt>
+                  <dd className="break-all font-mono text-xs">
+                    {order.stripeCustomerId || "—"}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="text-slate-500">
+                Offline payment — no Stripe checkout session. Access was granted when this order was
+                recorded.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>
