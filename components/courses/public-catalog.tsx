@@ -68,7 +68,6 @@ export function PublicCatalog({
   const [kind, setKind] = useState(
     initialKind === "course" || initialKind === "bundle" ? initialKind : "all"
   );
-  const [access, setAccess] = useState<"all" | "open" | "paid">("all");
   const [ownership, setOwnership] = useState<"all" | "enrolled">("all");
   useEffect(() => {
     setQuery(initialQuery);
@@ -97,20 +96,8 @@ export function PublicCatalog({
       })),
     ];
 
-    const isOpenItem = (item: CatalogItem) => {
-      if (item.kind === "course") {
-        return (
-          item.course.access_type === "open" ||
-          (!item.course.price && item.course.access_type !== "paid")
-        );
-      }
-      return !item.bundle.price && !item.bundle.stripePriceId;
-    };
-
     const filtered = mapped.filter((item) => {
       if (kind !== "all" && item.kind !== kind) return false;
-      if (access === "open" && !isOpenItem(item)) return false;
-      if (access === "paid" && isOpenItem(item)) return false;
       if (ownership === "enrolled") {
         if (item.kind === "course" && !enrolledCourseIds.includes(item.course.id)) return false;
         if (item.kind === "bundle" && !ownedBundleIds.includes(item.bundle.id)) return false;
@@ -144,7 +131,7 @@ export function PublicCatalog({
       filtered.sort((a, b) => new Date(b.sortDate).getTime() - new Date(a.sortDate).getTime());
     }
     return filtered;
-  }, [courses, bundles, term, sort, kind, access, ownership, enrolledCourseIds, ownedBundleIds]);
+  }, [courses, bundles, term, sort, kind, ownership, enrolledCourseIds, ownedBundleIds]);
 
   const totalCount = courses.length + bundles.length;
   const courseMatchCount = items.filter((i) => i.kind === "course").length;
@@ -206,7 +193,6 @@ export function PublicCatalog({
                   setQuery("");
                   setKind("all");
                   setSort("newest");
-                  setAccess("all");
                   setOwnership("all");
                 }}
                 className="min-h-11 text-xs underline underline-offset-4"
@@ -231,29 +217,6 @@ export function PublicCatalog({
                     value={value}
                     checked={kind === value}
                     onChange={() => setKind(value as "all" | "course" | "bundle")}
-                    className="h-4 w-4 accent-[var(--brand-primary)]"
-                  />
-                  {label}
-                </label>
-              ))}
-            </fieldset>
-            <fieldset className="mt-6">
-              <legend className="mb-3 text-sm font-bold">Access</legend>
-              {[
-                ["all", "All access types"],
-                ["open", "Open / free"],
-                ["paid", "Paid enrollment"],
-              ].map(([value, label]) => (
-                <label
-                  key={value}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"
-                >
-                  <input
-                    type="radio"
-                    name="access-type"
-                    value={value}
-                    checked={access === value}
-                    onChange={() => setAccess(value as "all" | "open" | "paid")}
                     className="h-4 w-4 accent-[var(--brand-primary)]"
                   />
                   {label}
