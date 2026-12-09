@@ -21,6 +21,7 @@ type ActionResult<T = undefined> =
 function revalidateGroupPaths(groupId?: string) {
   revalidatePath("/admin/groups");
   revalidatePath("/courses");
+  revalidatePath("/", "layout");
   if (groupId) {
     revalidatePath(`/admin/groups/${groupId}`);
     revalidatePath(`/bundles/${groupId}`);
@@ -86,13 +87,21 @@ export async function updateGroupAction(input: unknown): Promise<ActionResult> {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.from("groups").update(updatePayload as never).eq("id", groupId);
+  const { data: updated, error } = await supabase
+    .from("groups")
+    .update(updatePayload as never)
+    .eq("id", groupId)
+    .select("id, status")
+    .maybeSingle<{ id: string; status: string }>();
 
   if (error) {
     if (error.message.includes("uq_groups_slug") || error.code === "23505") {
       return { success: false, error: "That slug is already in use." };
     }
     return { success: false, error: error.message };
+  }
+  if (!updated) {
+    return { success: false, error: "Group was not updated. Check admin permissions and try again." };
   }
 
   revalidateGroupPaths(groupId);

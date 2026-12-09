@@ -7,6 +7,9 @@ import { PublicCatalog } from "@/components/courses/public-catalog";
 import { SectionHeader } from "@/components/public/section-header";
 import type { Database } from "@/types/database.types";
 
+/** Always fetch fresh catalog (archived bundles must disappear immediately after admin save). */
+export const dynamic = "force-dynamic";
+
 export default async function CourseCatalogPage({
   searchParams,
 }: {
