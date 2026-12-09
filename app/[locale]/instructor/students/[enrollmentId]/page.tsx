@@ -15,6 +15,7 @@ export default async function InstructorStudentProgressPage({
       detail={detail}
       backHref="/instructor/students"
       backLabel="Enrolled students"
+      studentRecordHref={`/instructor/students/record/${detail.studentId}`}
     />
   );
 }

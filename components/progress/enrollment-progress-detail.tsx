@@ -7,10 +7,12 @@ export function EnrollmentProgressDetailView({
   detail,
   backHref,
   backLabel,
+  studentRecordHref,
 }: {
   detail: EnrollmentProgressDetail;
   backHref: string;
   backLabel: string;
+  studentRecordHref?: string | null;
 }) {
   return (
     <div className="space-y-6">
@@ -20,6 +22,20 @@ export function EnrollmentProgressDetailView({
         </Link>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{detail.studentName}</h1>
         <p className="text-sm text-slate-500">{detail.email}</p>
+        {studentRecordHref ? (
+          <p className="mt-2">
+            <Link
+              href={studentRecordHref}
+              className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+            >
+              Student record
+            </Link>
+            <span className="text-sm text-slate-500">
+              {" "}
+              — courses, quiz scores, and pass/fail history
+            </span>
+          </p>
+        ) : null}
       </div>
 
       <div className="rounded-sm border border-[var(--border)] bg-white p-4">
