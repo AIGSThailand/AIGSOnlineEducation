@@ -14,9 +14,12 @@ ALTER TABLE public.orders
 ALTER TABLE public.orders
   DROP CONSTRAINT uq_orders_stripe_checkout_session;
 
-CREATE UNIQUE INDEX uq_orders_stripe_checkout_session
-  ON public.orders (stripe_checkout_session_id)
-  WHERE stripe_checkout_session_id IS NOT NULL;
+-- Nullable UNIQUE constraint (not a partial index): Postgres treats NULLs as distinct,
+-- so many offline rows may have NULL session ids, while Stripe session ids stay unique.
+-- A partial unique index would break PostgREST upsert ON CONFLICT (stripe_checkout_session_id)
+-- inference — see https://www.postgresql.org/docs/current/sql-insert.html#SQL-ON-CONFLICT
+ALTER TABLE public.orders
+  ADD CONSTRAINT uq_orders_stripe_checkout_session UNIQUE (stripe_checkout_session_id);
 
 ALTER TABLE public.orders
   ADD COLUMN payment_channel public.order_payment_channel NOT NULL DEFAULT 'stripe',
