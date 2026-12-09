@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { List, PanelRight, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { ArrowLeft, List, PanelRight, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PlayerSidebar } from "./player-sidebar";
 import { PlayerNav } from "./player-nav";
@@ -52,6 +53,7 @@ export function CoursePlayer({
   qa = null,
   children,
 }: CoursePlayerProps) {
+  const t = useTranslations("Player");
   const [menuOpen, setMenuOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -119,7 +121,7 @@ export function CoursePlayer({
           <button
             type="button"
             className="bg-[var(--brand-dark)]/40 absolute inset-0"
-            aria-label="Close syllabus"
+            aria-label={t("closeSyllabus")}
             onClick={closeMenu}
           />
           <div className="relative z-50 h-full w-[19rem] max-w-[88vw] shadow-xl">
@@ -133,17 +135,17 @@ export function CoursePlayer({
           <button
             type="button"
             className="bg-[var(--brand-dark)]/40 absolute inset-0"
-            aria-label="Close tools"
+            aria-label={t("closeTools")}
             onClick={() => setToolsOpen(false)}
           />
           <div className="absolute inset-y-0 right-0 z-50 flex w-[min(100%,22rem)] flex-col bg-white shadow-xl">
             <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-3 py-2.5">
-              <p className="text-sm font-bold text-[var(--text-primary)]">Lesson tools</p>
+              <p className="text-sm font-bold text-[var(--text-primary)]">{t("lessonTools")}</p>
               <button
                 type="button"
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--border)]"
                 onClick={() => setToolsOpen(false)}
-                aria-label="Close tools"
+                aria-label={t("closeTools")}
               >
                 <X className="h-5 w-5" aria-hidden />
               </button>
@@ -173,24 +175,24 @@ export function CoursePlayer({
                 setToolsOpen(false);
                 setMenuOpen(true);
               }}
-              aria-label="Open syllabus"
+              aria-label={t("openSyllabus")}
             >
               <List className="h-5 w-5" aria-hidden />
             </button>
 
             {previewMode ? (
               <div className="min-w-0 flex-1 text-sm">
-                <p className="font-bold text-brand-700">Free preview</p>
+                <p className="font-bold text-brand-700">{t("freePreview")}</p>
                 <Link href={`/courses/${player.courseId}`} className="underline">
-                  Enroll to access the full course
+                  {t("enrollForFull")}
                 </Link>
               </div>
             ) : (
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  {percent}% complete
+                  {t("percentComplete", { percent })}
                   <span className="ml-2 font-medium normal-case tracking-normal">
-                    {completedCount}/{total} steps
+                    {t("stepsCount", { completed: completedCount, total })}
                   </span>
                 </p>
                 <div
@@ -199,7 +201,7 @@ export function CoursePlayer({
                   aria-valuenow={percent}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label="Course progress"
+                  aria-label={t("courseProgress")}
                 >
                   <div
                     className="h-full rounded-full bg-[var(--brand-primary)] transition-[width] duration-300"
@@ -208,6 +210,17 @@ export function CoursePlayer({
                 </div>
               </div>
             )}
+
+            {!previewMode ? (
+              <Link
+                href="/student/courses"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-[var(--border)] px-3 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="hidden sm:inline">{t("myLearning")}</span>
+                <span className="sm:hidden">{t("exit")}</span>
+              </Link>
+            ) : null}
 
             {canToggleComplete && !previewMode ? (
               <PlayerCompleteButton
@@ -225,7 +238,7 @@ export function CoursePlayer({
                   setMenuOpen(false);
                   setToolsOpen(true);
                 }}
-                aria-label="Open lesson tools"
+                aria-label={t("openTools")}
               >
                 <PanelRight className="h-5 w-5" aria-hidden />
                 <span className="hidden sm:inline">Tools</span>
@@ -237,7 +250,7 @@ export function CoursePlayer({
                 type="button"
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--border)] lg:hidden"
                 onClick={closeMenu}
-                aria-label="Close syllabus"
+                aria-label={t("closeSyllabus")}
               >
                 <X className="h-5 w-5" aria-hidden />
               </button>
@@ -273,7 +286,7 @@ export function CoursePlayer({
                     className="ml-1 uppercase tracking-wide"
                   >
                     {previewMode
-                      ? "Free preview"
+                      ? t("freePreview")
                       : isCompleted
                         ? "Complete"
                         : "In progress"}

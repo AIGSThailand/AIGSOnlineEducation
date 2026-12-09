@@ -174,10 +174,12 @@ export async function getPublicGroupBundle(groupId: string): Promise<GroupDetail
 
 /** Active bundles for the public /courses catalog (with at least one course). */
 export async function listPublicBundlesForCatalog(): Promise<PublicBundleCatalogItem[]> {
-  const supabase = await createClient();
-  const { data: groups, error } = await supabase
+  // Service role: catalog must ignore membership/admin RLS so archived groups never leak
+  // into /courses even when the viewer is admin or a former group member.
+  const admin = createAdminClient();
+  const { data: groups, error } = await admin
     .from("groups")
-    .select("id, name, description, thumbnail_url, stripe_price_id, updated_at")
+    .select("id, name, description, thumbnail_url, stripe_price_id, status, updated_at")
     .eq("status", "active")
     .order("updated_at", { ascending: false })
     .returns<
@@ -187,16 +189,17 @@ export async function listPublicBundlesForCatalog(): Promise<PublicBundleCatalog
         description: string | null;
         thumbnail_url: string | null;
         stripe_price_id: string | null;
+        status: "active" | "archived";
         updated_at: string;
       }[]
     >();
 
   if (error) throw new Error(error.message);
-  const rows = groups || [];
+  const rows = (groups || []).filter((g) => g.status === "active");
   if (rows.length === 0) return [];
 
   const ids = rows.map((g) => g.id);
-  const { data: courseLinks } = await supabase
+  const { data: courseLinks } = await admin
     .from("group_courses")
     .select("group_id")
     .in("group_id", ids);

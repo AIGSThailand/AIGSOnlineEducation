@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import type { UserProfile, AuthSessionUser } from "@/types/auth.types";
 import type { UserRole } from "@/types/database.types";
 
@@ -39,7 +40,9 @@ export async function requireAuth(): Promise<AuthSessionUser> {
   const authUser = await getCurrentUser();
 
   if (!authUser) {
-    redirect("/login");
+    const locale = await getLocale();
+    redirect({ href: "/login", locale });
+    throw new Error("Unauthorized");
   }
 
   return authUser;
@@ -53,14 +56,16 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<AuthSession
   const role = authUser.profile?.role;
 
   if (!role || !allowedRoles.includes(role)) {
-    redirect("/login?error=unauthorized");
+    const locale = await getLocale();
+    redirect({ href: "/login?error=unauthorized", locale });
+    throw new Error("Forbidden");
   }
 
   return authUser;
 }
 
 /**
- * Verifies course access: enrollment, instructor assignment, admin, or group membership.
+ * Verifies course access: enrollment, open access, instructor, admin, or group membership.
  */
 export async function canAccessCourse(courseId: string): Promise<boolean> {
   const user = await getCurrentUser();
@@ -94,6 +99,17 @@ export async function canAccessCourse(courseId: string): Promise<boolean> {
     if (!enrollment.expires_at || new Date(enrollment.expires_at) > new Date()) {
       return true;
     }
+  }
+
+  // Published open-access courses: any signed-in learner can open content.
+  const { data: courseMeta } = await supabase
+    .from("courses")
+    .select("status, access_type")
+    .eq("id", courseId)
+    .maybeSingle<{ status: string; access_type: string }>();
+
+  if (courseMeta?.status === "published" && courseMeta.access_type === "open") {
+    return true;
   }
 
   // Group-based access (LearnDash groups → group_courses + group_users)
