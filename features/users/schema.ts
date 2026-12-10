@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const userRoleSchema = z.enum(["admin", "instructor", "student"]);
+export const userRoleSchema = z.enum([
+  "admin",
+  "instructor",
+  "student",
+  "reception",
+  "registrar",
+]);
 
 export const updateUserRoleSchema = z.object({
   userId: z.string().uuid(),
@@ -9,7 +15,9 @@ export const updateUserRoleSchema = z.object({
 
 export const adminUserListQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
-  role: z.enum(["all", "admin", "instructor", "student"]).optional(),
+  role: z
+    .enum(["all", "admin", "instructor", "student", "reception", "registrar"])
+    .optional(),
   page: z.coerce.number().int().min(1).optional(),
   pageSize: z.coerce.number().int().min(10).max(100).optional(),
 });

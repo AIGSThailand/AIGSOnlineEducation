@@ -2,6 +2,8 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getClientEnv } from "@/lib/env/client";
 import { stripLocalePrefix, withLocalePrefix } from "@/i18n/path";
+import { getRoleDashboardPath } from "@/lib/auth/redirects";
+import { canAccessAdminPath } from "@/lib/auth/staff";
 import type { Database, UserRole } from "@/types/database.types";
 
 function copyCookies(from: NextResponse, to: NextResponse) {
@@ -84,12 +86,9 @@ export async function updateSession(
 
     const role = profile?.role || "student";
 
-    if (pathname.startsWith("/admin") && role !== "admin") {
+    if (pathname.startsWith("/admin") && !canAccessAdminPath(role, pathname)) {
       const url = request.nextUrl.clone();
-      url.pathname = withLocalePrefix(
-        role === "instructor" ? "/instructor/dashboard" : "/student/dashboard",
-        locale
-      );
+      url.pathname = withLocalePrefix(getRoleDashboardPath(role), locale);
       const redirectResponse = NextResponse.redirect(url);
       copyCookies(supabaseResponse, redirectResponse);
       return redirectResponse;
@@ -116,14 +115,7 @@ export async function updateSession(
 
     const role = profile?.role || "student";
     const redirectUrl = request.nextUrl.clone();
-
-    if (role === "admin") {
-      redirectUrl.pathname = withLocalePrefix("/admin/dashboard", locale);
-    } else if (role === "instructor") {
-      redirectUrl.pathname = withLocalePrefix("/instructor/dashboard", locale);
-    } else {
-      redirectUrl.pathname = withLocalePrefix("/student/dashboard", locale);
-    }
+    redirectUrl.pathname = withLocalePrefix(getRoleDashboardPath(role), locale);
 
     const redirectResponse = NextResponse.redirect(redirectUrl);
     copyCookies(supabaseResponse, redirectResponse);

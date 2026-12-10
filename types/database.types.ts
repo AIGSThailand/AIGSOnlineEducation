@@ -1,6 +1,6 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type UserRole = "admin" | "instructor" | "student";
+export type UserRole = "admin" | "instructor" | "student" | "reception" | "registrar";
 export type CourseStatus = "draft" | "published" | "archived";
 export type ContentStatus = "draft" | "published" | "archived";
 export type CourseProgressionType = "linear" | "free_form";

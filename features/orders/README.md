@@ -31,7 +31,8 @@ If the email already exists when creating a new student, the existing profile is
 
 ## Admin & student UI
 
-- Admin: `/admin/orders`, `/admin/orders/new`, detail
+- Admin: `/admin/orders` (search email/reference, channel, date, access, pagination), `/admin/orders/new`, detail
+- Access column: paid orders show **Granted** / **Missing**; **Retry enrollment** grants access without charging again
 - Student: `/student/orders` (+ detail)
 - Continue payment: `/api/orders/[orderId]/pay` — Stripe unpaid orders only
 - Documents: `/api/orders/[orderId]/receipt` and `/api/orders/[orderId]/invoice` — Stripe paid orders only

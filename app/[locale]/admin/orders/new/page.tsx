@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { requireAdmin } from "@/features/courses/permissions";
+import { requireOrdersStaff } from "@/lib/auth/staff";
 import { listOfflineOrderFormOptions } from "@/features/orders/queries";
 import { RecordOfflineOrderForm } from "@/components/orders/record-offline-order-form";
 
 export default async function AdminNewOfflineOrderPage() {
-  await requireAdmin();
+  await requireOrdersStaff();
   const { students, courses, bundles } = await listOfflineOrderFormOptions();
 
   return (
