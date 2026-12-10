@@ -1,0 +1,27 @@
+---
+description: AIGS LMS identity, verified stack, and which documents win when they disagree
+alwaysApply: true
+---
+
+# AIGS Online Education
+
+Web LMS at the repo root (`@/*` maps to `./*`). `mobile/` is a separate Expo app. Do not treat the two as one TypeScript project: root `tsconfig.json` excludes `mobile/` and `scripts/`.
+
+## Verified stack
+
+- Next.js 14.2, React 18.3, TypeScript 5.7 (`strict: true`). Web CI uses Node 20.
+- Tailwind CSS 3.4, Zod 3.24, next-intl 3.26. Locales: `en` (unprefixed), `th`, `zh`.
+- Supabase Auth, PostgreSQL 15 (`supabase/config.toml` `major_version = 15`), RLS, Storage. Clients live in `lib/supabase/`.
+- Stripe (`stripe` 17) plus offline orders. Enrollments grant access. `orders` records money.
+- Checks: `npm run lint`, `npm run build`, and the `test:*` scripts listed in `.github/workflows/ci.yml`. There is no `npm test` script.
+
+## What to trust
+
+- Columns and policies: `supabase/migrations/`, in filename order.
+- Engineering detail: `rules.md`, except where it disagrees with code. It still lists only three roles and still marks later features as unimplemented.
+- `README.md`, `PROJECT_STATUS.md`, and `docs/phase-2-schema.md` are earlier milestones. Current pages live under `app/[locale]/`.
+- UI tokens and design conventions: `app/globals.css`, `tailwind.config.ts`, and `docs/design/` (proposals live in `docs/design/design-decisions.md` until implemented). Figma mirror: `docs/design-system-figma.md`.
+
+## Safety
+
+Do not change production data or schema, run destructive SQL, delete files, commit, push, or deploy unless the current user request explicitly approves that action. Never print secrets.

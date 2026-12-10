@@ -1,7 +1,12 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { requireStudentRecordsStaff } from "@/lib/auth/staff";
 import { listStudentsForStaff } from "@/features/students/queries";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminPageHeader } from "@/components/admin/page-header";
+import { AdminFilterBar } from "@/components/admin/filter-bar";
+import { AdminDataTable } from "@/components/admin/data-table";
+import { AdminEmptyState } from "@/components/admin/empty-state";
+import { AdminErrorState } from "@/components/admin/error-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,81 +18,116 @@ export default async function AdminStudentsPage({
   searchParams?: { q?: string };
 }) {
   await requireStudentRecordsStaff();
+  const t = await getTranslations("AdminStudents");
   const q = searchParams?.q?.trim() || "";
-  const students = await listStudentsForStaff(q);
+  const result = await listStudentsForStaff(q);
+  const retryHref = q ? `/admin/students?q=${encodeURIComponent(q)}` : "/admin/students";
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Students</h1>
-        <p className="text-sm text-slate-500">
-          Open a student record for courses, quiz attempt scores, and exam results (formal exams
-          stay separate).
-        </p>
-      </div>
+      <AdminPageHeader title={t("listTitle")} description={t("listDescription")} />
 
-      <form className="flex flex-wrap items-end gap-3 rounded-sm border border-[var(--border)] bg-white p-4">
-        <div className="min-w-[220px] flex-1">
-          <Label htmlFor="student-search">Search</Label>
+      <AdminFilterBar className="sm:grid-cols-[1fr_auto_auto] lg:grid-cols-[1fr_auto_auto]">
+        <div>
+          <Label htmlFor="student-search">{t("searchLabel")}</Label>
           <Input
             id="student-search"
             name="q"
             defaultValue={q}
-            placeholder="Name or email…"
+            placeholder={t("searchPlaceholder")}
           />
         </div>
-        <Button type="submit" variant="secondary">
-          Search
-        </Button>
-      </form>
+        <div className="flex items-end">
+          <Button type="submit" variant="secondary" className="w-full sm:w-auto">
+            {t("searchAction")}
+          </Button>
+        </div>
+        {q ? (
+          <div className="flex items-end">
+            <Link
+              href="/admin/students"
+              className="inline-flex h-11 items-center text-sm font-medium text-[var(--admin-ink-muted)] hover:text-[var(--admin-accent-hover)]"
+            >
+              {t("clearSearch")}
+            </Link>
+          </div>
+        ) : null}
+      </AdminFilterBar>
 
-      <Card className="overflow-hidden p-0">
-        <CardHeader className="border-b border-slate-100 p-4">
-          <CardTitle>Students ({students.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-700">
-              <thead className="border-b border-[var(--border)] bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+      {result.error ? (
+        <AdminErrorState
+          title={t("errorTitle")}
+          description={t("errorDescription")}
+          action={
+            <Link
+              href={retryHref}
+              className="inline-flex text-sm font-semibold text-rose-900 underline hover:no-underline"
+            >
+              {t("errorRetry")}
+            </Link>
+          }
+        />
+      ) : (
+        <AdminDataTable title={t("tableTitle", { count: result.rows.length })}>
+          <table className="w-full text-left text-sm text-[var(--admin-ink-muted)]">
+            <thead className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-muted)] text-xs font-semibold uppercase text-[var(--admin-ink-muted)]">
+              <tr>
+                <th className="px-6 py-3">{t("colStudent")}</th>
+                <th className="px-6 py-3">{t("colEnrollments")}</th>
+                <th className="px-6 py-3">{t("colJoined")}</th>
+                <th className="px-6 py-3" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--admin-border)]">
+              {result.rows.length === 0 ? (
                 <tr>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Enrollments</th>
-                  <th className="px-4 py-3">Joined</th>
-                  <th className="px-4 py-3" />
+                  <td colSpan={4}>
+                    {q ? (
+                      <AdminEmptyState
+                        title={t("emptyFilteredTitle")}
+                        action={
+                          <Link
+                            href="/admin/students"
+                            className="inline-block text-sm font-semibold text-[var(--admin-accent)] hover:text-[var(--admin-accent-hover)]"
+                          >
+                            {t("clearSearch")}
+                          </Link>
+                        }
+                      />
+                    ) : (
+                      <AdminEmptyState
+                        title={t("emptyTitle")}
+                        description={t("emptyDescription")}
+                      />
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {students.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                      No students found.
+              ) : (
+                result.rows.map((s) => (
+                  <tr key={s.id} className="hover:bg-[var(--admin-surface-muted)]/60">
+                    <td className="px-6 py-4">
+                      <div className="font-medium text-[var(--admin-ink)]">{s.displayName}</div>
+                      <div className="text-xs text-[var(--admin-ink-muted)]">{s.email}</div>
+                    </td>
+                    <td className="px-6 py-4">{s.enrollmentCount}</td>
+                    <td className="px-6 py-4 text-[var(--admin-ink-muted)]">
+                      {formatDate(s.createdAt)}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <Link
+                        href={`/admin/students/${s.id}`}
+                        className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--admin-accent)] hover:text-[var(--admin-accent-hover)]"
+                      >
+                        {t("openRecord")}
+                      </Link>
                     </td>
                   </tr>
-                ) : (
-                  students.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50/50">
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-slate-900">{s.displayName}</div>
-                        <div className="text-xs text-slate-500">{s.email}</div>
-                      </td>
-                      <td className="px-4 py-3">{s.enrollmentCount}</td>
-                      <td className="px-4 py-3 text-slate-500">{formatDate(s.createdAt)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <Link
-                          href={`/admin/students/${s.id}`}
-                          className="text-sm font-semibold text-brand-600 hover:text-brand-700"
-                        >
-                          Open record
-                        </Link>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                ))
+              )}
+            </tbody>
+          </table>
+        </AdminDataTable>
+      )}
     </div>
   );
 }

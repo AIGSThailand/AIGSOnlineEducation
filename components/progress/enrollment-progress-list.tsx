@@ -1,6 +1,9 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import type { CourseOption, EnrollmentProgressRow } from "@/features/progress/staff-queries";
 
@@ -13,6 +16,7 @@ export function EnrollmentProgressList({
   title,
   description,
   basePath,
+  studentRecordBasePath,
   courses,
   rows,
   selectedCourseId,
@@ -22,12 +26,17 @@ export function EnrollmentProgressList({
   title: string;
   description: string;
   basePath: string;
+  /** When set, student name also links to the Student Record hub (shorter path to extend access). */
+  studentRecordBasePath?: string;
   courses: CourseOption[];
   rows: EnrollmentProgressRow[];
   selectedCourseId: string | null;
   showBilling: boolean;
   expiringSoon?: boolean;
 }) {
+  const hasFilters = !!selectedCourseId || expiringSoon;
+  const colCount = showBilling ? 8 : 7;
+
   return (
     <div className="space-y-6">
       <div>
@@ -36,12 +45,12 @@ export function EnrollmentProgressList({
       </div>
 
       <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="text-sm text-slate-700">
-          Course
-          <select
+        <div className="min-w-64">
+          <Label htmlFor="enrollment-course">Course</Label>
+          <Select
+            id="enrollment-course"
             name="course"
             defaultValue={selectedCourseId || ""}
-            className="mt-1 block h-10 min-w-64 rounded-sm border border-[var(--border-strong)] bg-white px-3 text-sm"
           >
             <option value="">All courses</option>
             {courses.map((course) => (
@@ -49,21 +58,21 @@ export function EnrollmentProgressList({
                 {course.title}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+          </Select>
+        </div>
+        <label className="flex h-11 items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" name="expiring" value="soon" defaultChecked={expiringSoon} />
           Expiring soon
         </label>
-        <button
-          type="submit"
-          className="h-10 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
-        >
+        <Button type="submit" variant="secondary">
           Filter
-        </button>
-        {expiringSoon ? (
-          <Link href={basePath} className="h-10 px-2 text-sm font-medium leading-10 text-slate-600 hover:text-brand-700">
-            Clear expiring filter
+        </Button>
+        {hasFilters ? (
+          <Link
+            href={basePath}
+            className="h-11 px-2 text-sm font-medium leading-[2.75rem] text-slate-600 hover:text-brand-700"
+          >
+            Clear filters
           </Link>
         ) : null}
       </form>
@@ -99,10 +108,21 @@ export function EnrollmentProgressList({
                           {row.studentName}
                         </Link>
                         <div className="text-xs text-slate-500">{row.email}</div>
+                        {studentRecordBasePath ? (
+                          <Link
+                            href={`${studentRecordBasePath}/${row.studentId}`}
+                            className="mt-1 inline-block text-xs font-semibold text-brand-600 hover:text-brand-700"
+                          >
+                            Student record
+                          </Link>
+                        ) : null}
                       </td>
                       <td className="px-6 py-4 font-medium text-slate-900">{row.courseTitle}</td>
                       <td className="px-6 py-4">
-                        <Link href={`${basePath}/${row.enrollmentId}`} className="hover:text-brand-700">
+                        <Link
+                          href={`${basePath}/${row.enrollmentId}`}
+                          className="hover:text-brand-700"
+                        >
                           {progressLabel(row)}
                         </Link>
                       </td>
@@ -110,7 +130,9 @@ export function EnrollmentProgressList({
                         {row.lastActivityAt ? formatDateTime(row.lastActivityAt) : "No activity"}
                       </td>
                       <td className="px-6 py-4">
-                        <Badge variant={row.status === "active" ? "success" : "default"}>{row.status}</Badge>
+                        <Badge variant={row.status === "active" ? "success" : "default"}>
+                          {row.status}
+                        </Badge>
                       </td>
                       <td className="px-6 py-4 text-xs text-slate-500">
                         {row.expiresAt ? formatDateTime(row.expiresAt) : "—"}
@@ -120,13 +142,23 @@ export function EnrollmentProgressList({
                           {row.stripeSubscriptionId || row.wordpressEnrollmentId || "—"}
                         </td>
                       ) : null}
-                      <td className="px-6 py-4 text-xs text-slate-500">{formatDate(row.enrolledAt)}</td>
+                      <td className="px-6 py-4 text-xs text-slate-500">
+                        {formatDate(row.enrolledAt)}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={showBilling ? 8 : 7} className="px-6 py-8 text-center text-slate-500">
-                      No enrollments yet.
+                    <td colSpan={colCount} className="px-6 py-8 text-center text-slate-500">
+                      <p>No enrollments match these filters.</p>
+                      {hasFilters ? (
+                        <Link
+                          href={basePath}
+                          className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:text-brand-700"
+                        >
+                          Clear filters
+                        </Link>
+                      ) : null}
                     </td>
                   </tr>
                 )}

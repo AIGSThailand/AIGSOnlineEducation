@@ -1,15 +1,19 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/features/courses/permissions";
 import { listSupportTicketsForAdmin } from "@/features/support/queries";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { formatDateTime } from "@/lib/utils";
 import type { SupportTicketStatus } from "@/types/database.types";
 
 interface PageProps {
   searchParams?: { status?: string };
 }
 
-const STATUSES: Array<SupportTicketStatus | "all"> = [
+type StatusFilter = SupportTicketStatus | "all" | "needs_attention";
+
+const STATUSES: StatusFilter[] = [
+  "needs_attention",
   "all",
   "open",
   "pending",
@@ -17,15 +21,21 @@ const STATUSES: Array<SupportTicketStatus | "all"> = [
   "closed",
 ];
 
+function statusLabel(s: StatusFilter): string {
+  if (s === "needs_attention") return "Needs attention";
+  return s;
+}
+
 export default async function AdminSupportPage({ searchParams }: PageProps) {
   await requireAdmin();
   const statusParam = searchParams?.status;
-  const status =
-    statusParam && STATUSES.includes(statusParam as SupportTicketStatus | "all")
-      ? (statusParam as SupportTicketStatus | "all")
+  const status: StatusFilter =
+    statusParam && STATUSES.includes(statusParam as StatusFilter)
+      ? (statusParam as StatusFilter)
       : "all";
 
   const tickets = await listSupportTicketsForAdmin(status);
+  const hasFilter = status !== "all";
 
   return (
     <div className="space-y-6">
@@ -45,7 +55,7 @@ export default async function AdminSupportPage({ searchParams }: PageProps) {
                 : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            {s}
+            {statusLabel(s)}
           </Link>
         ))}
       </div>
@@ -71,7 +81,15 @@ export default async function AdminSupportPage({ searchParams }: PageProps) {
                 {tickets.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
-                      No tickets in this view.
+                      <p>No tickets in this view.</p>
+                      {hasFilter ? (
+                        <Link
+                          href="/admin/support"
+                          className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:text-brand-700"
+                        >
+                          Clear filters
+                        </Link>
+                      ) : null}
                     </td>
                   </tr>
                 ) : (
@@ -87,7 +105,7 @@ export default async function AdminSupportPage({ searchParams }: PageProps) {
                       </td>
                       <td className="px-6 py-4 capitalize">{t.priority}</td>
                       <td className="px-6 py-4 text-slate-500">
-                        {new Date(t.updatedAt).toLocaleString()}
+                        {formatDateTime(t.updatedAt)}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <Link

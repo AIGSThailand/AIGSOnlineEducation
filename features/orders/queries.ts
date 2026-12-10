@@ -51,6 +51,8 @@ export type AdminOrderListResult = {
   page: number;
   pageSize: number;
   totalPages: number;
+  /** True when the list query failed (distinct from an empty successful result). */
+  error?: boolean;
 };
 
 export type OfflineOrderCatalogOption = {
@@ -406,7 +408,7 @@ export async function listOrdersForAdmin(
     const { data, error } = await query.returns<OrderJoinRow[]>();
     if (error) {
       console.error("[Orders] listOrdersForAdmin:", error.message);
-      return { rows: [], total: 0, page, pageSize, totalPages: 1 };
+      return { rows: [], total: 0, page, pageSize, totalPages: 1, error: true };
     }
 
     const rows = data || [];
@@ -506,7 +508,7 @@ export async function listOrdersForAdmin(
       "[Orders] listOrdersForAdmin:",
       countError?.message || error?.message
     );
-    return { rows: [], total: 0, page, pageSize, totalPages: 1 };
+    return { rows: [], total: 0, page, pageSize, totalPages: 1, error: true };
   }
 
   const rows = data || [];

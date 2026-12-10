@@ -76,7 +76,7 @@ export function PublishDialog({ open, onOpenChange, courseId, onFix, saveBlocked
       {checking ? <p role="status">Checking saved content…</p> : report && report.issues.length > 0 ? (
         <div className="space-y-2">
           <p className="text-sm font-medium text-slate-800">Publishing checklist</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-red-700">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
             {report.issues.map((issue, index) => (
               <li key={index} className={issue.severity === "error" ? "text-red-700" : "text-amber-800"}>
                 {issue.severity === "error" ? "Required: " : "Recommended: "}{issue.message}

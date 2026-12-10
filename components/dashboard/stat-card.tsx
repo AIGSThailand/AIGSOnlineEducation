@@ -10,13 +10,33 @@ interface StatCardProps {
     value: string;
     isPositive: boolean;
   };
+  /** When wrapped in a link, show hover/focus affordance on the card. */
+  interactive?: boolean;
+  className?: string;
 }
 
-export function StatCard({ title, value, description, icon: Icon, trend }: StatCardProps) {
+export function StatCard({
+  title,
+  value,
+  description,
+  icon: Icon,
+  trend,
+  interactive = false,
+  className,
+}: StatCardProps) {
   return (
-    <Card className="flex items-center justify-between p-6">
+    <Card
+      className={cn(
+        "flex items-center justify-between p-6 transition-colors",
+        interactive &&
+          "hover:border-[var(--border-strong)] hover:bg-slate-50/80 group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[var(--brand-primary)]",
+        className
+      )}
+    >
       <div className="space-y-1">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">{title}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+          {title}
+        </p>
         <p className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">{value}</p>
         {description && <p className="text-xs text-[var(--text-secondary)]">{description}</p>}
         {trend && (

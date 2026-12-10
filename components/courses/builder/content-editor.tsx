@@ -2,6 +2,7 @@
 
 import type { CourseBuilderData, SaveStatus } from "@/features/courses/types";
 import type { SelectedItem } from "./course-structure";
+import type { EditorFlushHandle } from "./editor-flush";
 import { CourseDetailsForm } from "./course-details-form";
 import { ModuleEditor } from "./module-editor";
 import { LessonEditor } from "./lesson-editor";
@@ -12,6 +13,7 @@ interface ContentEditorProps {
   selected: SelectedItem;
   onSaveStatusChange: (status: SaveStatus) => void;
   saveSignal?: number;
+  onRegisterFlush?: (handle: EditorFlushHandle | null) => void;
   onBackToCourse?: () => void;
 }
 
@@ -20,6 +22,7 @@ export function ContentEditor({
   selected,
   onSaveStatusChange,
   saveSignal,
+  onRegisterFlush,
   onBackToCourse,
 }: ContentEditorProps) {
   if (selected.type === "course") {
@@ -28,6 +31,7 @@ export function ContentEditor({
         course={data.course}
         onSaveStatusChange={onSaveStatusChange}
         saveSignal={saveSignal}
+        onRegisterFlush={onRegisterFlush}
       />
     );
   }
@@ -43,6 +47,7 @@ export function ContentEditor({
         module={section}
         onSaveStatusChange={onSaveStatusChange}
         saveSignal={saveSignal}
+        onRegisterFlush={onRegisterFlush}
       />
     );
   }
@@ -50,10 +55,12 @@ export function ContentEditor({
   if (selected.type === "quiz" || selected.type === "exam") {
     return (
       <QuizEditor
+        key={`${data.course.id}:${selected.id}`}
         courseId={data.course.id}
         quizId={selected.id}
         onSaveStatusChange={onSaveStatusChange}
         saveSignal={saveSignal}
+        onRegisterFlush={onRegisterFlush}
       />
     );
   }
@@ -67,6 +74,7 @@ export function ContentEditor({
       moduleId={sectionId}
       onSaveStatusChange={onSaveStatusChange}
       saveSignal={saveSignal}
+      onRegisterFlush={onRegisterFlush}
       onBackToCourse={onBackToCourse}
     />
   );

@@ -1,4 +1,5 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { requireAdmin } from "@/features/courses/permissions";
 import {
   getCourseCompletionRates,
   getEnrollmentTrendLast30Days,
@@ -6,6 +7,7 @@ import {
 } from "@/features/reports/queries";
 
 export default async function AdminReportsPage() {
+  await requireAdmin();
   const [trend, completions, reconciliation] = await Promise.all([
     getEnrollmentTrendLast30Days(),
     getCourseCompletionRates(),

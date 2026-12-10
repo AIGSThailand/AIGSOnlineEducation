@@ -16,10 +16,11 @@ export default async function AdminEnrollmentsPage({
       title="Enrollment Records"
       description={
         expiringSoon
-          ? "Active enrollments with access ending within 14 days."
-          : "Learner progress for every course. Open a learner to see each lesson and quiz. This list is read-only."
+          ? "Active enrollments with access ending within 14 days. Open Student record to extend access."
+          : "Learner progress for every course. Open a learner for steps, or Student record to extend access."
       }
       basePath="/admin/enrollments"
+      studentRecordBasePath="/admin/students"
       courses={progress.courses}
       rows={progress.rows}
       selectedCourseId={progress.selectedCourseId}

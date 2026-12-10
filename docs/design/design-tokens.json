@@ -1,0 +1,85 @@
+{
+  "$schema_comment": "Verified from app/globals.css and tailwind.config.ts. Do not invent hex values.",
+  "source": [
+    "app/globals.css",
+    "tailwind.config.ts",
+    "docs/design-system-figma.md"
+  ],
+  "brandScale": {
+    "aigs-50": "#fff5f3",
+    "aigs-100": "#ffe3dd",
+    "aigs-200": "#f5bcb3",
+    "aigs-300": "#ed968b",
+    "aigs-400": "#da7064",
+    "aigs-500": "#be473c",
+    "aigs-600": "#a01f23",
+    "aigs-700": "#8a1b1e",
+    "aigs-800": "#6f171a",
+    "aigs-900": "#4a1214"
+  },
+  "semantic": {
+    "brand-primary": "var(--aigs-600)",
+    "brand-primary-hover": "var(--aigs-700)",
+    "brand-primary-muted": "var(--aigs-100)",
+    "brand-dark": "var(--aigs-900)",
+    "brand-chrome": "#980e10",
+    "surface": "#fffcf9",
+    "surface-muted": "#f5f1ec",
+    "border": "#e8e2da",
+    "border-strong": "#d6cfc5",
+    "text-primary": "#1c1917",
+    "text-secondary": "#57534e",
+    "accent-gold": "#b8956c",
+    "portal-background": "#f8fafc",
+    "portal-foreground": "#0f172a"
+  },
+  "tailwindBrand": {
+    "brand-50": "var(--aigs-50)",
+    "brand-600": "var(--aigs-600)",
+    "brand-700": "var(--aigs-700)"
+  },
+  "typography": {
+    "sans": "Source Sans 3 via --font-aigs-sans / font-sans",
+    "display": "Source Serif 4 via --font-aigs-display / font-display"
+  },
+  "radius": {
+    "verifiedInButton": "rounded-sm",
+    "verifiedInPublicMedia": "rounded-lg",
+    "note": "Prefer rounded-sm for controls; avoid inventing new radii"
+  },
+  "spacing": {
+    "convention": "Tailwind default scale (4px base)",
+    "portalMainPadding": "p-4 sm:p-6 lg:p-8"
+  },
+  "breakpoints": {
+    "sm": "640px",
+    "md": "768px",
+    "lg": "1024px",
+    "xl": "1280px",
+    "note": "Tailwind defaults; sidebar hides below md"
+  },
+  "focus": {
+    "base": "outline outline-2 outline-offset-4 outline-[var(--brand-primary)] on a/button/summary focus-visible"
+  },
+  "adminAliases": {
+    "status": "Accepted for Orders pilot — aliases only; no new hex. Implement in app/globals.css.",
+    "spec": "docs/design/specs/2026-12-10-admin-orders-pilot.md",
+    "aliases": {
+      "--admin-surface": "var(--surface)",
+      "--admin-surface-muted": "var(--background)",
+      "--admin-border": "var(--border)",
+      "--admin-border-strong": "var(--border-strong)",
+      "--admin-ink": "var(--text-primary)",
+      "--admin-ink-muted": "var(--text-secondary)",
+      "--admin-accent": "var(--brand-primary)",
+      "--admin-accent-hover": "var(--brand-primary-hover)"
+    },
+    "portalFontRestore": {
+      "selector": ".public-site.portal-shell",
+      "note": "Unset --font-aigs-sans / --font-aigs-display so Source/Noto from next/font on html apply; public .public-site keeps Helvetica"
+    }
+  },
+  "proposedNotInCode": {
+    "comment": "Document proposals in design-decisions.md before changing CSS"
+  }
+}

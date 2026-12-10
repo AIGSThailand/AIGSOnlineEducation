@@ -97,10 +97,12 @@ function displayName(
   return name || email || "Student";
 }
 
+export type StudentListResult = { rows: StudentListItem[]; error?: boolean };
+
 /** Admin: all students. Instructor: students enrolled in their courses. */
-export async function listStudentsForStaff(search?: string): Promise<StudentListItem[]> {
+export async function listStudentsForStaff(search?: string): Promise<StudentListResult> {
   const allowed = await staffCourseIds();
-  if (allowed && allowed.length === 0) return [];
+  if (allowed && allowed.length === 0) return { rows: [] };
 
   const supabase = await createClient();
   const q = search?.trim() || "";
@@ -111,9 +113,12 @@ export async function listStudentsForStaff(search?: string): Promise<StudentList
       .select("student_id")
       .in("course_id", allowed)
       .returns<{ student_id: string }[]>();
-    if (enrollError) throw new Error(enrollError.message);
+    if (enrollError) {
+      console.error("[Students] listStudentsForStaff:", enrollError.message);
+      return { rows: [], error: true };
+    }
     const studentIds = Array.from(new Set((enrollments || []).map((e) => e.student_id)));
-    if (studentIds.length === 0) return [];
+    if (studentIds.length === 0) return { rows: [] };
 
     let profileQuery = supabase
       .from("profiles")
@@ -140,7 +145,10 @@ export async function listStudentsForStaff(search?: string): Promise<StudentList
         created_at: string;
       }[]
     >();
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("[Students] listStudentsForStaff:", error.message);
+      return { rows: [], error: true };
+    }
 
     const countByStudent = new Map<string, number>();
     for (const row of enrollments || []) {
@@ -148,15 +156,17 @@ export async function listStudentsForStaff(search?: string): Promise<StudentList
       countByStudent.set(row.student_id, (countByStudent.get(row.student_id) || 0) + 1);
     }
 
-    return (profiles || []).map((p) => ({
-      id: p.id,
-      email: p.email,
-      firstName: p.first_name,
-      lastName: p.last_name,
-      displayName: displayName(p.first_name, p.last_name, p.email),
-      createdAt: p.created_at,
-      enrollmentCount: countByStudent.get(p.id) || 0,
-    }));
+    return {
+      rows: (profiles || []).map((p) => ({
+        id: p.id,
+        email: p.email,
+        firstName: p.first_name,
+        lastName: p.last_name,
+        displayName: displayName(p.first_name, p.last_name, p.email),
+        createdAt: p.created_at,
+        enrollmentCount: countByStudent.get(p.id) || 0,
+      })),
+    };
   }
 
   let query = supabase
@@ -184,7 +194,10 @@ export async function listStudentsForStaff(search?: string): Promise<StudentList
       created_at: string;
     }[]
   >();
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("[Students] listStudentsForStaff:", error.message);
+    return { rows: [], error: true };
+  }
 
   const ids = (profiles || []).map((p) => p.id);
   const countByStudent = new Map<string, number>();
@@ -199,15 +212,17 @@ export async function listStudentsForStaff(search?: string): Promise<StudentList
     }
   }
 
-  return (profiles || []).map((p) => ({
-    id: p.id,
-    email: p.email,
-    firstName: p.first_name,
-    lastName: p.last_name,
-    displayName: displayName(p.first_name, p.last_name, p.email),
-    createdAt: p.created_at,
-    enrollmentCount: countByStudent.get(p.id) || 0,
-  }));
+  return {
+    rows: (profiles || []).map((p) => ({
+      id: p.id,
+      email: p.email,
+      firstName: p.first_name,
+      lastName: p.last_name,
+      displayName: displayName(p.first_name, p.last_name, p.email),
+      createdAt: p.created_at,
+      enrollmentCount: countByStudent.get(p.id) || 0,
+    })),
+  };
 }
 
 export async function getStudentRecordHeader(

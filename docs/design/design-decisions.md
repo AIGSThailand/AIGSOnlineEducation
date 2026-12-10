@@ -1,0 +1,104 @@
+# Design decisions log
+
+Record **proposed** and **accepted** design changes separately from verified conventions in `design-system.md`.
+
+Format:
+
+```text
+## YYYY-MM-DD — Title
+Status: Proposed | Accepted | Rejected | Superseded
+Context:
+Decision:
+Consequences:
+```
+
+## 2026-12-10 — Establish UI/UX agent workflow docs
+
+Status: Accepted (process only)
+
+Context: Extend Cursor agent team with UX researcher, UI designer, and design reviewer without changing application pages.
+
+Decision: Document the living system under `docs/design/`; keep Figma alignment in `docs/design-system-figma.md`; application source unchanged in this change set.
+
+Consequences: Design work writes specs under `docs/design/` first; developer implements only after human design approval.
+
+## 2026-12-10 — Admin UX audit fixes (ops surfaces)
+
+Status: Accepted (implemented in app)
+
+Context: Full-admin UX audit prioritized work-queue alignment, shorter extend paths, cross-links, locale-safe Links, Exam Results stub clarity, empty/clear filters, and reports auth.
+
+Decision: Ship the highest-impact fixes without inventing unapproved product (no full reports redesign, no global search).
+
+Consequences: Dashboard/StatCard, support `needs_attention`, order/ticket/enrollment → student record links, Exam Results “Soon” badge, filter empty states, and `requireAdmin` on reports are live. Full Admin message catalogs and role-label polish remain open.
+
+## 2026-12-10 — Admin Orders design-system pilot
+
+Status: Accepted (spec ready; implementation follows)
+
+Context: Orders-only pilot to introduce admin token aliases and structural shells under `components/admin/*` without a new palette or Students changes. Spec: [`specs/2026-12-10-admin-orders-pilot.md`](./specs/2026-12-10-admin-orders-pilot.md).
+
+Decision:
+
+1. Restore Source/Noto on `.portal-shell` (override Helvetica from `.public-site` for staff portal only).
+2. Leave reception dead-end links on order detail as-is.
+3. This plan approval is enough to proceed after the spec exists (no second design gate).
+4. Include `AdminErrorState` so list query failure is distinct from empty.
+5. Add en/th/zh message keys for new chrome strings under `AdminOrders` (keys documented in the spec; developer updates catalogs).
+
+Consequences: Developer may implement `--admin-*` aliases, `components/admin/*` shells, Orders list/detail/new restyle, `orders/loading.tsx`, document-link a11y fix, and message catalogs. Students remain untouched; reuse is documented only. Public marketing Helvetica stays.
+
+## 2026-12-10 — Students admin shell adoption
+
+Status: Accepted (implemented in app)
+
+Context: Follow-up to the Orders pilot. Reuse `components/admin/*` shells on Students list and record header without pagination or domain-panel changes. Spec reuse map: [`specs/2026-12-10-admin-orders-pilot.md`](./specs/2026-12-10-admin-orders-pilot.md) § Students reuse map.
+
+Decision:
+
+1. Students list uses `AdminPageHeader`, `AdminFilterBar`, `AdminDataTable`, `AdminEmptyState`, `AdminErrorState`; skip `AdminPagination`.
+2. Student record uses `AdminPageHeader` for back + title + description; tabs/panels/actions stay in `components/students/*`.
+3. `listStudentsForStaff` returns `{ rows, error? }` so list query failure can render `AdminErrorState` (mirror Orders).
+4. Add `AdminStudents` en/th/zh chrome keys.
+
+Consequences: `/admin/students` list/detail/loading share Orders chrome tokens; no Students pagination product feature; instructor students routes unchanged.
+
+## 2026-12-10 — Course Builder switch guard (sprint 1)
+
+Status: Accepted (implemented in app)
+
+Context: Selecting another curriculum item called `setSelected` before the unsaved-change guard, so dirty editors were torn down and work was lost. Plan approval is enough for this sprint (no separate design gate); no layout redesign.
+
+Decision:
+
+1. Never change `selected` until leave is allowed (`requestSelect` → confirm dialog or clean commit).
+2. Shared `EditorFlushHandle` (`flush` / `discardLocal`) registered by content editors and course settings.
+3. Switch dialog: Stay | Discard | Save and switch. Discard clears lesson sessionStorage drafts via `discardLocal`.
+
+Consequences: Safe item switching only; sticky header / checklist / question bank remain out of scope for sprint 1.
+
+## 2026-12-10 — Course Builder author workflow (sprint 2)
+
+Status: Accepted (implemented in app)
+
+Context: Authors needed publish readiness beside curriculum rows, clearer breadcrumb focus, more writing room in lessons, and a Questions-first quiz editor. Sprint 1 switch-guard stays; Question Bank stays out of scope.
+
+Decision:
+
+1. Load `PublishIssue[]` in the builder and show per-item error/warning badges on lesson/quiz rows (tooltip = first message).
+2. Sticky header breadcrumb: Courses → course title → selection label; Preview copy stresses last-saved content.
+3. Lesson editor: clarify Preview shows last saved (warn when dirty); taller Content RichTextEditor; keep sticky sub-bar and Settings sheet.
+4. Quiz editor defaults to Questions with sticky points/count/missing-answers summary and lg+ list+editor columns; Settings and Preview are separate views.
+5. Widen item-focus main column to `max-w-6xl`.
+
+Consequences: Author workflow polish only; no Question Bank; flush/switch-guard APIs unchanged.
+
+## Open proposals (not implemented)
+
+Status: Proposed
+
+1. Human-readable role labels in sidebar instead of raw slugs (`reception`, `registrar`).
+2. Narrow RLS for reception/registrar (security; tracked outside pure visual design).
+3. Broader Admin nav `labelKey` coverage after Orders/Students shell adoption.
+
+Do not treat open proposals as shipped product behavior.

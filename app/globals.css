@@ -37,6 +37,16 @@
     --text-primary: #1c1917;
     --text-secondary: #57534e;
     --accent-gold: #b8956c;
+
+    /* Admin chrome aliases (Orders pilot; map only — no new hex) */
+    --admin-surface: var(--surface);
+    --admin-surface-muted: var(--background);
+    --admin-border: var(--border);
+    --admin-border-strong: var(--border-strong);
+    --admin-ink: var(--text-primary);
+    --admin-ink-muted: var(--text-secondary);
+    --admin-accent: var(--brand-primary);
+    --admin-accent-hover: var(--brand-primary-hover);
   }
 
   body {
@@ -261,7 +271,19 @@
 }
 
 .public-site.portal-shell {
-  background-color: var(--surface-muted);
+  background-color: var(--admin-surface-muted, var(--background));
+  /* Inherit next/font stacks from <html>; undo Helvetica from .public-site */
+  --font-aigs-sans: unset;
+  --font-aigs-display: unset;
+  font-family: inherit;
+  color: var(--admin-ink, var(--text-primary));
+}
+
+.public-site.portal-shell h1,
+.public-site.portal-shell h2,
+.public-site.portal-shell h3 {
+  font-family: inherit;
+  letter-spacing: -0.02em;
 }
 
 .public-site h1,

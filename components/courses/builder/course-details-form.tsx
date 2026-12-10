@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,17 +9,20 @@ import { Button } from "@/components/ui/button";
 import { RichTextEditor } from "@/components/courses/builder/rich-text-editor";
 import { updateCourseAction } from "@/features/courses/actions";
 import type { CourseBuilderCourse, SaveStatus } from "@/features/courses/types";
+import type { EditorFlushHandle } from "./editor-flush";
 
 interface CourseDetailsFormProps {
   course: CourseBuilderCourse;
   onSaveStatusChange: (status: SaveStatus) => void;
   saveSignal?: number;
+  onRegisterFlush?: (handle: EditorFlushHandle | null) => void;
 }
 
 export function CourseDetailsForm({
   course,
   onSaveStatusChange,
   saveSignal,
+  onRegisterFlush,
 }: CourseDetailsFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -30,40 +33,71 @@ export function CourseDetailsForm({
   const [certificateTitle, setCertificateTitle] = useState(course.certificateTitle || "");
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const titleRef = useRef(title);
+  const slugRef = useRef(slug);
+  const descriptionRef = useRef(description);
+  const excerptRef = useRef(excerpt);
+  const certificateTitleRef = useRef(certificateTitle);
+  titleRef.current = title;
+  slugRef.current = slug;
+  descriptionRef.current = description;
+  excerptRef.current = excerpt;
+  certificateTitleRef.current = certificateTitle;
+
+  const resetFromCourse = useCallback(() => {
     setTitle(course.title);
     setSlug(course.slug);
     setDescription(course.description || "");
     setExcerpt(course.excerpt || "");
     setCertificateTitle(course.certificateTitle || "");
+    setError(null);
   }, [course]);
 
-  const handleSave = () => {
+  useEffect(() => {
+    resetFromCourse();
+  }, [resetFromCourse]);
+
+  const handleSave = useCallback(async (): Promise<boolean> => {
     onSaveStatusChange("saving");
     setError(null);
-    startTransition(async () => {
-      const result = await updateCourseAction({
-        courseId: course.id,
-        title,
-        slug,
-        description,
-        excerpt,
-        certificateTitle,
-      });
-      if (result.success) {
-        onSaveStatusChange("saved");
-        router.refresh();
-      } else {
-        setError(result.error);
-        onSaveStatusChange("error");
-      }
+    const result = await updateCourseAction({
+      courseId: course.id,
+      title: titleRef.current,
+      slug: slugRef.current,
+      description: descriptionRef.current,
+      excerpt: excerptRef.current,
+      certificateTitle: certificateTitleRef.current,
     });
-  };
+    if (result.success) {
+      onSaveStatusChange("saved");
+      router.refresh();
+      return true;
+    }
+    setError(result.error);
+    onSaveStatusChange("error");
+    return false;
+  }, [course.id, onSaveStatusChange, router]);
 
   useEffect(() => {
-    if (saveSignal && saveSignal > 0) handleSave();
+    if (saveSignal && saveSignal > 0) {
+      startTransition(() => {
+        void handleSave();
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveSignal]);
+
+  useEffect(() => {
+    if (!onRegisterFlush) return;
+    onRegisterFlush({
+      flush: async () => handleSave(),
+      discardLocal: () => {
+        resetFromCourse();
+        onSaveStatusChange("idle");
+      },
+    });
+    return () => onRegisterFlush(null);
+  }, [onRegisterFlush, handleSave, resetFromCourse, onSaveStatusChange]);
 
   return (
     <div className="max-w-full min-w-0 space-y-6">
@@ -151,7 +185,15 @@ export function CourseDetailsForm({
         </div>
       </div>
 
-      <Button type="button" onClick={handleSave} isLoading={isPending}>
+      <Button
+        type="button"
+        onClick={() => {
+          startTransition(() => {
+            void handleSave();
+          });
+        }}
+        isLoading={isPending}
+      >
         Save course details
       </Button>
     </div>
