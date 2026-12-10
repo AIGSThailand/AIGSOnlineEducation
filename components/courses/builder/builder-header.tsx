@@ -19,6 +19,8 @@ interface BuilderHeaderProps {
   /** When true, always show Course settings control (e.g. lesson focus hides the right rail). */
   alwaysShowSettings?: boolean;
   canPublish?: boolean;
+  /** Selected lesson/quiz/section title for breadcrumb trail. */
+  selectionLabel?: string;
 }
 
 const saveStatusLabel: Record<SaveStatus, string> = {
@@ -41,21 +43,29 @@ export function BuilderHeader({
   onOpenSettings,
   alwaysShowSettings = false,
   canPublish = true,
+  selectionLabel,
 }: BuilderHeaderProps) {
   const statusText = saveStatusLabel[saveStatus];
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-white">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
-        <Link
-          href={`/${portal}/courses`}
-          className="inline-flex items-center gap-1 rounded-sm px-1 text-sm text-slate-600 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+        <nav
+          aria-label="Builder breadcrumb"
+          className="flex min-w-0 flex-1 items-center gap-1.5 text-sm"
         >
-          <ArrowLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">Courses</span>
-        </Link>
+          <Link
+            href={`/${portal}/courses`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-sm px-1 text-slate-600 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Courses</span>
+          </Link>
 
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="hidden text-slate-300 sm:inline" aria-hidden>
+            /
+          </span>
+
           <button
             type="button"
             className="rounded-sm p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 lg:hidden"
@@ -64,9 +74,22 @@ export function BuilderHeader({
           >
             <Menu className="h-5 w-5" />
           </button>
-          <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">
+
+          <h1 className="truncate font-semibold text-slate-900 sm:text-base">
             {course.title}
           </h1>
+
+          {selectionLabel ? (
+            <>
+              <span className="hidden text-slate-300 sm:inline" aria-hidden>
+                /
+              </span>
+              <span className="hidden truncate text-slate-600 sm:inline" title={selectionLabel}>
+                {selectionLabel}
+              </span>
+            </>
+          ) : null}
+
           <Badge variant={course.status === "published" ? "success" : "default"}>
             {course.status}
           </Badge>
@@ -75,7 +98,7 @@ export function BuilderHeader({
               LearnDash
             </Badge>
           )}
-        </div>
+        </nav>
 
         <div className="flex items-center gap-2">
           {statusText && (
@@ -94,11 +117,31 @@ export function BuilderHeader({
           )}
 
           <details className="relative">
-            <summary className="flex cursor-pointer items-center rounded-sm border px-3 py-2 text-sm"><Eye className="mr-1.5 h-4 w-4" />Preview as…</summary>
-            <div className="absolute right-0 z-40 mt-2 w-56 space-y-2 rounded-sm border bg-white p-3 shadow-lg">
-              <Link className="block text-sm underline" href={`/courses/${course.id}/preview`} target="_blank" rel="noopener noreferrer">Staff draft preview</Link>
-              <Link className="block text-sm underline" href={`/courses/${course.id}/preview?audience=visitor`} target="_blank" rel="noopener noreferrer">Visitor / before enrollment</Link>
-              <p className="text-xs text-slate-500">Preview uses saved content. Student progress should be verified with a test student account.</p>
+            <summary className="flex cursor-pointer items-center rounded-sm border px-3 py-2 text-sm">
+              <Eye className="mr-1.5 h-4 w-4" />
+              Preview as…
+            </summary>
+            <div className="absolute right-0 z-40 mt-2 w-64 space-y-2 rounded-sm border bg-white p-3 shadow-lg">
+              <Link
+                className="block text-sm underline"
+                href={`/courses/${course.id}/preview`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Staff draft preview
+              </Link>
+              <Link
+                className="block text-sm underline"
+                href={`/courses/${course.id}/preview?audience=visitor`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Visitor / before enrollment
+              </Link>
+              <p className="text-xs text-slate-500">
+                Preview uses the last saved content. Unsaved edits are not shown. Student
+                progress should be verified with a test student account.
+              </p>
             </div>
           </details>
 
@@ -110,7 +153,12 @@ export function BuilderHeader({
           )}
 
           {course.status === "draft" && canPublish && (
-            <Button type="button" size="sm" onClick={onPublish} disabled={["saving", "unsaved", "error"].includes(saveStatus)}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={onPublish}
+              disabled={["saving", "unsaved", "error"].includes(saveStatus)}
+            >
               Publish
             </Button>
           )}

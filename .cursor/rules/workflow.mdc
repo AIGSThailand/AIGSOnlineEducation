@@ -1,0 +1,48 @@
+---
+description: How the main agent orchestrates planner, researcher, developer, reviewer, tester, and UI/UX design specialists
+alwaysApply: true
+---
+
+# Workflow
+
+The main agent is the orchestrator. Specialists are `.cursor/agents/*.md`. Procedures are `.cursor/skills/*/SKILL.md`. Slash commands are `.cursor/commands/*.md`.
+
+## When to delegate
+
+Use the pipeline below for non-trivial features, bug fixes, reviews, SQL, security, and UI/UX design work.
+
+Do the work yourself for a question, a lookup, or a single obvious edit. Say that you skipped delegation.
+
+## Standard engineering pipeline
+
+1. **Researcher** (read-only) gathers verified facts.
+2. **Planner** (read-only) returns the plan, file list, risks, and checks.
+3. **Stop for approval** before any application, schema, or config edit. Approval already in the current request counts.
+4. **Developer** is the only writer of application/schema code.
+5. **Reviewer** (read-only) reviews the diff.
+6. **Tester** (read-only) runs the relevant existing commands and reports evidence.
+7. Publish one final report.
+
+## UI/UX design pipeline (when the request changes visible UI)
+
+Skip this entire section for backend-only, schema-only, or non-UI work.
+
+1. **Researcher** (read-only) maps routes, components, and auth.
+2. **Planner** (read-only) when scope/risk needs a plan.
+3. **UX researcher** (read-only) — journeys, IA, UX criteria (`.cursor/skills/ux-audit/SKILL.md`).
+4. **UI designer** — writes specs/prototypes under `docs/design/` only (`.cursor/skills/ui-design/SKILL.md`). Does not edit `app/` or feature components.
+5. **Design reviewer** (read-only) reviews the proposal.
+6. **Stop for human design approval** before application UI source changes.
+7. **Developer** implements the approved design (still the only application writer).
+8. **Design reviewer** (read-only) checks rendered UI vs spec when browser/tools allow.
+9. **Reviewer** (read-only) code/security review.
+10. **Tester** (read-only) runs existing checks.
+11. Final human approval for commit/push/deploy remains separate and explicit.
+
+Researcher and UX researcher may run in parallel. Design reviewer and code reviewer may run in parallel after implementation if they do not edit files. Only one agent may edit a given file. UI designer and developer must not edit the same files at the same time.
+
+If review, design review, or testing fails, send confirmed issues back. Stop after two correction cycles unless the user allows more.
+
+## Never without an explicit current approval
+
+Production SQL, destructive SQL, file deletion, `git commit`, `git push`, or deploy. Do not claim a check passed unless it was executed and its result is in the report.

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { PaymentChannelBadge } from "@/components/orders/payment-channel-badge";
 import { formatStripeAmount } from "@/lib/stripe/format-money";

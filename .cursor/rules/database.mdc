@@ -1,0 +1,23 @@
+---
+description: PostgreSQL 15 migration, RLS, and data-integrity rules for Supabase SQL
+globs: supabase/**/*.sql
+alwaysApply: false
+---
+
+# Database
+
+PostgreSQL 15, changed only by new files in `supabase/migrations/`. Never edit a migration that has already been applied. Create one with `npm run db:migration:new`.
+
+`npm run supabase:reset` rebuilds the **local** database only. Do not run `supabase db push`, hosted SQL, or any reset against staging or production unless the current request explicitly approves that target.
+
+## Integrity
+
+- New user-accessible tables enable RLS in the same migration. Default is deny.
+- `ALTER TYPE ... ADD VALUE` must ship in an earlier migration than any statement that uses the new label.
+- Prefer `uuid` primary keys, foreign keys, and `timestamptz`.
+- Read the full migration chain before naming a column. Later files alter `orders` and policies.
+- `orders` is money. `enrollments` is access. Do not merge those meanings.
+- `orders.stripe_checkout_session_id` stays a nullable UNIQUE **constraint**. A partial unique index breaks PostgREST `ON CONFLICT`.
+- Course structure dual-write: `modules.id` = `course_sections.id`. `uq_course_step_order` is unique on `(course_id, parent step, sort_order)`. Do not copy module-local `lessons.sort_order` into a step unless that slot is free.
+
+Do not run `DROP`, `TRUNCATE`, or `DELETE` unless the user approves that statement in the current request. Propose SQL in review; do not execute it.

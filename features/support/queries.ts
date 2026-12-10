@@ -71,7 +71,7 @@ export async function listMySupportTickets(userId: string): Promise<SupportTicke
 }
 
 export async function listSupportTicketsForAdmin(
-  status?: SupportTicketStatus | "all"
+  status?: SupportTicketStatus | "all" | "needs_attention"
 ): Promise<SupportTicketListItem[]> {
   const supabase = await createClient();
   let query = supabase
@@ -84,7 +84,9 @@ export async function listSupportTicketsForAdmin(
     )
     .order("updated_at", { ascending: false });
 
-  if (status && status !== "all") {
+  if (status === "needs_attention") {
+    query = query.in("status", ["open", "pending"]);
+  } else if (status && status !== "all") {
     query = query.eq("status", status);
   }
 

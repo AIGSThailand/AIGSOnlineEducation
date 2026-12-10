@@ -1,0 +1,32 @@
+---
+description: AIGS folder boundaries, locale routing, and domain split. Use when adding routes, features, or cross-cutting structure.
+alwaysApply: false
+---
+
+# Architecture
+
+App Router at the repo root. No `src/` directory for the web app.
+
+```text
+app/[locale]/     Pages and layouts. Default locale has no URL prefix.
+app/api/          Webhooks, checkout, media, certificates. Outside locale routing.
+app/auth/mobile/  Mobile OAuth bridge. Outside locale routing.
+components/       Shared UI. Primitives live in components/ui/.
+features/<domain> actions, queries, schema, permissions
+lib/              Supabase, Stripe, auth, env, shared utils
+supabase/migrations  Schema source of truth
+mobile/           Separate Expo app. Navigator is mobile/App.tsx, not Expo Router.
+```
+
+Business logic belongs in `features/`, not in page files. Page files compose a feature and its UI.
+
+## Compatibility
+
+- Course Builder still dual-writes legacy `modules` / `lessons` and Phase 2 `course_sections` / `course_steps` (`features/courses/builder/sync.ts`). Same UUID across each pair.
+- `lessons.sort_order` is module-local. `uq_course_step_order` is unique on course, parent step, and `sort_order`. Do not copy a module-local order into a step unless that slot is free.
+- Keep `wordpress_*` ids until a migration task explicitly retires them.
+- Web and mobile do not share a lockfile or React version. Mobile is React 19 and Expo SDK 58.
+
+## Critical paths
+
+Auth and staff gates (`middleware.ts`, `lib/auth/`), orders and enrollments, course builder sync, Stripe webhook (`app/api/stripe/webhook/route.ts`), progress and certificates, LearnDash transforms (`features/migration/learndash/`), and `messages/{en,th,zh}.json`.

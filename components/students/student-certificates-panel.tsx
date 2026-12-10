@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/utils";
 import type { EarnedCertificateListItem } from "@/features/certificates/types";
 

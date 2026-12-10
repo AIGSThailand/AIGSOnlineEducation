@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import {
   getStaffCapabilities,
@@ -26,6 +27,7 @@ import { StudentExamResultsPanel } from "@/components/students/student-exam-resu
 import { StudentOrdersPanel } from "@/components/students/student-orders-panel";
 import { StudentCertificatesPanel } from "@/components/students/student-certificates-panel";
 import { StudentSupportPanel } from "@/components/students/student-support-panel";
+import { AdminPageHeader } from "@/components/admin/page-header";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminStudentRecordPage({
@@ -42,6 +44,7 @@ export default async function AdminStudentRecordPage({
   };
 }) {
   await requireStudentRecordsStaff();
+  const t = await getTranslations("AdminStudents");
   const { platformAdmin, orders: canOrders } = await getStaffCapabilities();
   const staffTabs = { orders: canOrders && platformAdmin, records: true };
 
@@ -92,17 +95,12 @@ export default async function AdminStudentRecordPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/admin/students" className="text-sm text-slate-500 hover:text-brand-700">
-          ← Students
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-          {header.displayName}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {header.email} · Joined {formatDate(header.createdAt)}
-        </p>
-      </div>
+      <AdminPageHeader
+        backHref="/admin/students"
+        backLabel={t("backToStudents")}
+        title={header.displayName}
+        description={`${header.email} · ${t("joinedLabel", { date: formatDate(header.createdAt) })}`}
+      />
 
       <StudentRecordActions userId={header.id} emailConfirmed={header.emailConfirmed} />
 

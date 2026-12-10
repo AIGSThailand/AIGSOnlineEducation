@@ -1,0 +1,20 @@
+---
+description: Auth, RLS, Stripe, and secret-handling rules for the AIGS LMS
+alwaysApply: true
+---
+
+# Security
+
+UI visibility is not authorization. Sensitive work needs a session, a server check, and RLS.
+
+Roles in `public.user_role`: `admin`, `instructor`, `student`, `reception`, `registrar`.
+
+- Reception may open `/admin/dashboard` and `/admin/orders`. `can_manage_orders()` is admin or reception.
+- Registrar may open `/admin/dashboard`, `/admin/students`, and `/admin/enrollments`. `can_manage_student_records()` is admin or registrar.
+- Instructors stay limited to assigned courses. Middleware is not the only gate.
+
+Service-role Supabase and Stripe secret keys stay in trusted server code. Never import `lib/supabase/admin.ts` into a Client Component. Never print `.env` values, webhook secrets, or service-role keys.
+
+Keep Stripe webhook signature checks. Local and staging use Stripe test mode. Production uses live mode. Do not weaken RLS, skip a policy, or move a write to the service role to make a feature pass.
+
+`features/orders/README.md` still says only admins can read orders. Later RLS is `orders_select_own_or_staff` (`can_manage_orders()`). Trust the later migration.

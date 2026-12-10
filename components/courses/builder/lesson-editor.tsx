@@ -29,6 +29,7 @@ import { uploadCourseMedia } from "@/features/media/upload-client";
 import type { SaveStatus } from "@/features/courses/types";
 import { cn } from "@/lib/utils";
 import { saveLatest } from "@/lib/utils/save-latest";
+import type { EditorFlushHandle } from "./editor-flush";
 
 const AUTOSAVE_MS = 1000;
 
@@ -40,6 +41,7 @@ interface LessonEditorProps {
   moduleId: string;
   onSaveStatusChange: (status: SaveStatus) => void;
   saveSignal?: number;
+  onRegisterFlush?: (handle: EditorFlushHandle | null) => void;
   onBackToCourse?: () => void;
 }
 
@@ -66,6 +68,7 @@ export function LessonEditor({
   moduleId,
   onSaveStatusChange,
   saveSignal,
+  onRegisterFlush,
   onBackToCourse,
 }: LessonEditorProps) {
   const router = useRouter();
@@ -354,6 +357,44 @@ export function LessonEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveSignal]);
 
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  const draftKeyRef = useRef(draftKey);
+  draftKeyRef.current = draftKey;
+
+  useEffect(() => {
+    if (!onRegisterFlush) return;
+    onRegisterFlush({
+      flush: async () => {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        if (!dirtyRef.current) return true;
+        const result = await persistRef.current({ refresh: true });
+        return result.success;
+      },
+      discardLocal: () => {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        setDirty(false);
+        dirtyRef.current = false;
+        const key = draftKeyRef.current;
+        if (key) {
+          try {
+            sessionStorage.removeItem(key);
+          } catch {
+            /* Storage may be disabled. */
+          }
+        }
+        setRecovery(null);
+        setError(null);
+        onSaveStatusChange("idle");
+        const token = ++requestIdRef.current;
+        void reloadRef.current(token);
+      },
+    });
+    return () => onRegisterFlush(null);
+  }, [onRegisterFlush, onSaveStatusChange]);
+
   async function handleFeaturedUpload(file: File) {
     setFeaturedBusy(true);
     try {
@@ -491,11 +532,19 @@ export function LessonEditor({
             href={`/courses/${courseId}/lessons/${lessonId}`}
             target="_blank"
             rel="noopener noreferrer"
+            title={
+              dirty
+                ? "Unsaved edits are not in preview"
+                : "Shows last saved version"
+            }
             className="inline-flex items-center gap-1 rounded-sm border border-[var(--border)] bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <Eye className="h-3.5 w-3.5" />
             Preview
           </Link>
+          <span className="hidden text-[11px] text-slate-500 sm:inline" aria-hidden>
+            {dirty ? "Unsaved edits are not in preview" : "Shows last saved version"}
+          </span>
           <Button
             type="button"
             size="sm"
@@ -631,6 +680,7 @@ export function LessonEditor({
             }
             courseId={courseId}
             allowHtmlSource={allowHtmlSource}
+            className="min-h-[50vh] [&_.tiptap-editor]:min-h-[50vh] [&_textarea]:min-h-[50vh]"
           />
         )}
 

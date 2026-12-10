@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
@@ -11,6 +11,8 @@ import { CourseSettings } from "./course-settings";
 import { PublishDialog } from "./publish-dialog";
 import { ArchiveDialog } from "./archive-dialog";
 import { DeleteItemDialog } from "./delete-item-dialog";
+import { SwitchItemDialog } from "./switch-item-dialog";
+import type { EditorFlushHandle } from "./editor-flush";
 import { cn } from "@/lib/utils";
 import {
   createLessonAction,
@@ -26,6 +28,8 @@ import {
   reorderModuleAction,
   reorderSectionsAction,
 } from "@/features/courses/builder/actions";
+import { getPublishValidationAction } from "@/features/courses/actions";
+import type { PublishIssue } from "@/features/courses/publish-checks";
 import type {
   BuilderPortal,
   CourseBuilderData,
@@ -42,6 +46,20 @@ interface CourseBuilderProps {
   initialSelection?: CourseBuilderSelection;
 }
 
+const BLOCKING_STATUSES: SaveStatus[] = ["error", "saving", "unsaved"];
+
+function selectionEquals(a: SelectedItem, b: SelectedItem): boolean {
+  if (a.type !== b.type) return false;
+  if (a.type === "course") return true;
+  if (a.id !== (b as { id: string }).id) return false;
+  if (a.type === "section") return true;
+  return (a.sectionId || "") === ((b as { sectionId?: string }).sectionId || "");
+}
+
+function isBlockingStatus(status: SaveStatus): boolean {
+  return BLOCKING_STATUSES.includes(status);
+}
+
 export function CourseBuilder({
   portal,
   data,
@@ -56,7 +74,7 @@ export function CourseBuilder({
   const [settingsSaveStatus, setSettingsSaveStatus] = useState<SaveStatus>("idle");
   const saveStatus = (["error", "saving", "unsaved", "saved", "idle"] as SaveStatus[])
     .find((status) => status === editorSaveStatus || status === settingsSaveStatus) || "idle";
-  const saveBlocked = ["error", "saving", "unsaved"].includes(saveStatus);
+  const saveBlocked = isBlockingStatus(saveStatus);
   const [navigationNotice, setNavigationNotice] = useState("");
   const [saveSignal, setSaveSignal] = useState(0);
   const [structureOpen, setStructureOpen] = useState(false);
@@ -64,11 +82,27 @@ export function CourseBuilder({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [pendingSelection, setPendingSelection] = useState<SelectedItem | null>(null);
+  const [switchOpen, setSwitchOpen] = useState(false);
+  const [switchError, setSwitchError] = useState("");
+  const [switchBusy, setSwitchBusy] = useState(false);
   const focusOnItem = selected.type !== "course";
   const [deleteTarget, setDeleteTarget] = useState<
     { kind: "section"; id: string } | { kind: "lesson"; id: string } | null
   >(null);
   const [isReordering, setIsReordering] = useState(false);
+  const [publishIssues, setPublishIssues] = useState<PublishIssue[]>([]);
+
+  const editorFlushRef = useRef<EditorFlushHandle | null>(null);
+  const settingsFlushRef = useRef<EditorFlushHandle | null>(null);
+
+  const registerEditorFlush = useCallback((handle: EditorFlushHandle | null) => {
+    editorFlushRef.current = handle;
+  }, []);
+
+  const registerSettingsFlush = useCallback((handle: EditorFlushHandle | null) => {
+    settingsFlushRef.current = handle;
+  }, []);
 
   const expandedDefaults = useMemo(() => {
     const set = new Set(data.structure.map((s) => s.id));
@@ -85,14 +119,49 @@ export function CourseBuilder({
     setSelected(initialSelection);
   }, [initialSelection]);
 
-  const syncSelectionToUrl = useCallback(
+  useEffect(() => {
+    let active = true;
+    getPublishValidationAction(data.course.id)
+      .then((result) => {
+        if (!active) return;
+        if (result.success && result.data) setPublishIssues(result.data.issues);
+        else setPublishIssues([]);
+      })
+      .catch(() => {
+        if (active) setPublishIssues([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [data.course, data.structure]);
+
+  const selectionLabel = useMemo(() => {
+    if (selected.type === "course") return undefined;
+    if (selected.type === "section") {
+      return data.structure.find((section) => section.id === selected.id)?.title;
+    }
+    for (const section of data.structure) {
+      const items =
+        section.items.length > 0
+          ? section.items
+          : section.lessons.map((lesson) => ({ ...lesson, kind: "lesson" as const }));
+      const match = items.find((item) => item.id === selected.id);
+      if (match) return match.title;
+    }
+    return undefined;
+  }, [selected, data.structure]);
+
+  const needsLeaveConfirm = useCallback(() => {
+    return isBlockingStatus(editorSaveStatus) || isBlockingStatus(settingsSaveStatus);
+  }, [editorSaveStatus, settingsSaveStatus]);
+
+  const commitSelection = useCallback(
     (item: SelectedItem) => {
-      if (["error", "saving", "unsaved"].includes(editorSaveStatus)) {
-        setNavigationNotice("Save this editor’s changes successfully before switching items. If saving failed, retry using Save.");
-        return;
-      }
       setNavigationNotice("");
+      setSwitchError("");
       setEditorSaveStatus("idle");
+      setSettingsSaveStatus("idle");
+      setSelected(item);
       const params = builderSelectionToSearchParams(item);
       const qs = params.toString();
       const next = qs ? `${pathname}?${qs}` : pathname;
@@ -101,13 +170,95 @@ export function CourseBuilder({
     [pathname, router]
   );
 
-  const handleSelect = useCallback(
+  const requestSelect = useCallback(
     (item: SelectedItem) => {
-      setSelected(item);
-      syncSelectionToUrl(item);
+      if (selectionEquals(selected, item)) return;
+      if (needsLeaveConfirm()) {
+        setPendingSelection(item);
+        setSwitchError("");
+        setSwitchOpen(true);
+        return;
+      }
+      commitSelection(item);
     },
-    [syncSelectionToUrl, editorSaveStatus]
+    [selected, needsLeaveConfirm, commitSelection]
   );
+
+  const handleStay = useCallback(() => {
+    setSwitchOpen(false);
+    setPendingSelection(null);
+    setSwitchError("");
+  }, []);
+
+  const handleDiscard = useCallback(() => {
+    if (!pendingSelection) {
+      setSwitchOpen(false);
+      return;
+    }
+    if (isBlockingStatus(settingsSaveStatus) && !settingsFlushRef.current) {
+      setSettingsOpen(true);
+      setSwitchError(
+        "Course settings still have unsaved changes. Save or discard them in Course settings, then try again."
+      );
+      return;
+    }
+    if (isBlockingStatus(editorSaveStatus) && !editorFlushRef.current) {
+      setSwitchError(
+        "Editor changes could not be discarded. Stay on this item, then try again."
+      );
+      return;
+    }
+    editorFlushRef.current?.discardLocal();
+    settingsFlushRef.current?.discardLocal();
+    commitSelection(pendingSelection);
+    setPendingSelection(null);
+    setSwitchOpen(false);
+    setSwitchError("");
+  }, [pendingSelection, settingsSaveStatus, editorSaveStatus, commitSelection]);
+
+  const handleSaveAndSwitch = useCallback(async () => {
+    if (!pendingSelection) return;
+    setSwitchBusy(true);
+    setSwitchError("");
+    try {
+      let settingsOk: boolean;
+      if (isBlockingStatus(settingsSaveStatus)) {
+        if (!settingsFlushRef.current) {
+          setSettingsOpen(true);
+          setSwitchError(
+            "Course settings still have unsaved changes. Save or discard them in Course settings, then try again."
+          );
+          return;
+        }
+        settingsOk = await settingsFlushRef.current.flush();
+      } else {
+        settingsOk = true;
+      }
+
+      let editorOk: boolean;
+      if (isBlockingStatus(editorSaveStatus)) {
+        if (!editorFlushRef.current) {
+          setSwitchError(
+            "Editor changes could not be saved. Stay on this item, then try again."
+          );
+          return;
+        }
+        editorOk = await editorFlushRef.current.flush();
+      } else {
+        editorOk = true;
+      }
+
+      if (settingsOk && editorOk) {
+        commitSelection(pendingSelection);
+        setPendingSelection(null);
+        setSwitchOpen(false);
+      } else {
+        setSwitchError("Could not save all changes. Fix errors and try again, or discard.");
+      }
+    } finally {
+      setSwitchBusy(false);
+    }
+  }, [pendingSelection, settingsSaveStatus, editorSaveStatus, commitSelection]);
 
   const toggleSection = (sectionId: string) => {
     setExpanded((prev) => {
@@ -125,7 +276,7 @@ export function CourseBuilder({
         title: `Section ${data.structure.length + 1}`,
       });
       if (result.success && result.data) {
-        handleSelect({ type: "section", id: result.data.moduleId });
+        requestSelect({ type: "section", id: result.data.moduleId });
         setExpanded((prev) => new Set(prev).add(result.data!.moduleId));
         router.refresh();
       }
@@ -146,7 +297,7 @@ export function CourseBuilder({
         status: "draft",
       });
       if (result.success && result.data) {
-        handleSelect({ type: "lesson", id: result.data.lessonId, sectionId });
+        requestSelect({ type: "lesson", id: result.data.lessonId, sectionId });
         setExpanded((prev) => new Set(prev).add(sectionId));
         router.refresh();
       }
@@ -166,7 +317,7 @@ export function CourseBuilder({
         status: "draft",
       });
       if (result.success && result.data) {
-        handleSelect({ type: "quiz", id: result.data.quizId, sectionId });
+        requestSelect({ type: "quiz", id: result.data.quizId, sectionId });
         setExpanded((prev) => new Set(prev).add(sectionId));
         router.refresh();
       }
@@ -221,7 +372,7 @@ export function CourseBuilder({
     startTransition(async () => {
       const result = await duplicateSectionAction({ courseId: data.course.id, sectionId });
       if (result.success && result.data) {
-        handleSelect({ type: "section", id: result.data.sectionId });
+        requestSelect({ type: "section", id: result.data.sectionId });
         setExpanded((prev) => new Set(prev).add(result.data!.sectionId));
         router.refresh();
       }
@@ -236,7 +387,7 @@ export function CourseBuilder({
         lessonId,
       });
       if (result.success && result.data) {
-        handleSelect({ type: "lesson", id: result.data.lessonId, sectionId });
+        requestSelect({ type: "lesson", id: result.data.lessonId, sectionId });
         router.refresh();
       }
     });
@@ -250,7 +401,7 @@ export function CourseBuilder({
         quizId,
       });
       if (result.success && result.data) {
-        handleSelect({ type: "quiz", id: result.data.quizId, sectionId });
+        requestSelect({ type: "quiz", id: result.data.quizId, sectionId });
         router.refresh();
       }
     });
@@ -263,7 +414,7 @@ export function CourseBuilder({
   const structureProps = {
     structure: data.structure,
     selected,
-    onSelect: handleSelect,
+    onSelect: requestSelect,
     onAddSection: handleAddSection,
     onAddLesson: handleAddLesson,
     onAddQuiz: handleAddQuiz,
@@ -279,6 +430,7 @@ export function CourseBuilder({
     expandedSections: expanded,
     onToggleSection: toggleSection,
     isReordering,
+    publishIssues,
   };
 
   return (
@@ -295,6 +447,7 @@ export function CourseBuilder({
         onOpenSettings={() => setSettingsOpen(true)}
         alwaysShowSettings={focusOnItem}
         canPublish={data.permissions.canPublish}
+        selectionLabel={selectionLabel}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -338,7 +491,7 @@ export function CourseBuilder({
           <div
             className={cn(
               "mx-auto w-full min-w-0",
-              focusOnItem ? "max-w-5xl" : "max-w-3xl"
+              focusOnItem ? "max-w-6xl" : "max-w-3xl"
             )}
           >
             {navigationNotice && (
@@ -351,7 +504,8 @@ export function CourseBuilder({
               selected={selected}
               onSaveStatusChange={setEditorSaveStatus}
               saveSignal={saveSignal}
-              onBackToCourse={() => handleSelect({ type: "course" })}
+              onRegisterFlush={registerEditorFlush}
+              onBackToCourse={() => requestSelect({ type: "course" })}
             />
           </div>
         </main>
@@ -365,6 +519,7 @@ export function CourseBuilder({
                 isAdmin={isAdmin}
                 permissions={data.permissions}
                 onSaveStatusChange={setSettingsSaveStatus}
+                onRegisterFlush={settingsOpen ? undefined : registerSettingsFlush}
                 onPublish={() => setPublishOpen(true)}
                 onArchive={() => setArchiveOpen(true)}
               />
@@ -377,7 +532,7 @@ export function CourseBuilder({
         <CourseStructure
           {...structureProps}
           onSelect={(item) => {
-            handleSelect(item);
+            requestSelect(item);
             setStructureOpen(false);
           }}
         />
@@ -385,7 +540,17 @@ export function CourseBuilder({
 
       <Sheet
         open={settingsOpen}
-        onOpenChange={setSettingsOpen}
+        onOpenChange={(open) => {
+          // Closing while dirty unmounts the form and drops the flush handle — keep open.
+          if (!open && isBlockingStatus(settingsSaveStatus)) {
+            setNavigationNotice(
+              "Save or discard course settings before closing. Unsaved settings would otherwise be lost."
+            );
+            return;
+          }
+          if (open) setNavigationNotice("");
+          setSettingsOpen(open);
+        }}
         title="Course settings"
         side="right"
         mobileOnly={false}
@@ -396,6 +561,7 @@ export function CourseBuilder({
           isAdmin={isAdmin}
           permissions={data.permissions}
           onSaveStatusChange={setSettingsSaveStatus}
+          onRegisterFlush={registerSettingsFlush}
           onPublish={() => {
             setSettingsOpen(false);
             setPublishOpen(true);
@@ -407,10 +573,25 @@ export function CourseBuilder({
         />
       </Sheet>
 
+      <SwitchItemDialog
+        open={switchOpen}
+        onOpenChange={(open) => {
+          if (!open) handleStay();
+          else setSwitchOpen(true);
+        }}
+        onStay={handleStay}
+        onDiscard={handleDiscard}
+        onSaveAndSwitch={() => {
+          void handleSaveAndSwitch();
+        }}
+        isSaving={switchBusy}
+        error={switchError || undefined}
+      />
+
       <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} courseId={data.course.id} saveBlocked={saveBlocked}
         onFix={(target) => {
-          if (target.type === "course" || !target.id) handleSelect({ type: "course" });
-          else handleSelect({ type: target.type, id: target.id, sectionId: target.sectionId || "" });
+          if (target.type === "course" || !target.id) requestSelect({ type: "course" });
+          else requestSelect({ type: target.type, id: target.id, sectionId: target.sectionId || "" });
         }} />
       <ArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} courseId={data.course.id} />
 
@@ -430,14 +611,14 @@ export function CourseBuilder({
               courseId: data.course.id,
               moduleId: deleteTarget.id,
             });
-            if (result.success) handleSelect({ type: "course" });
+            if (result.success) requestSelect({ type: "course" });
             return result;
           }
           const result = await deleteLessonAction({
             courseId: data.course.id,
             lessonId: deleteTarget.id,
           });
-          if (result.success) handleSelect({ type: "course" });
+          if (result.success) requestSelect({ type: "course" });
           return result;
         }}
       />

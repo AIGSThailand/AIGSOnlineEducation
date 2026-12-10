@@ -32,6 +32,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -43,6 +44,7 @@ import {
   sectionDragId,
   structureToContainers,
 } from "@/features/curriculum/dnd-state";
+import type { PublishIssue } from "@/features/courses/publish-checks";
 import type {
   CourseBuilderSelection,
   CourseStructureModuleItem,
@@ -71,6 +73,7 @@ interface CourseStructureProps {
   expandedSections: Set<string>;
   onToggleSection: (sectionId: string) => void;
   isReordering?: boolean;
+  publishIssues?: PublishIssue[];
 }
 
 export function CourseStructure({
@@ -92,6 +95,7 @@ export function CourseStructure({
   expandedSections,
   onToggleSection,
   isReordering,
+  publishIssues = [],
 }: CourseStructureProps) {
   const [containers, setContainersState] = React.useState<CurriculumContainers>(() =>
     structureToContainers(structure)
@@ -401,6 +405,7 @@ export function CourseStructure({
                         isFiltering && !sectionMatches ? matchingItemIds : null
                       }
                       hideAddActions={isFiltering}
+                      publishIssues={publishIssues}
                     />
                   );
                 })}
@@ -490,6 +495,7 @@ interface SortableSectionRowProps {
   /** When set, only show these item ids (search filter within a non-matching section title). */
   filterItemIds?: Set<string> | null;
   hideAddActions?: boolean;
+  publishIssues?: PublishIssue[];
 }
 
 function SortableSectionRow({
@@ -512,6 +518,7 @@ function SortableSectionRow({
   onDuplicateQuiz,
   filterItemIds = null,
   hideAddActions = false,
+  publishIssues = [],
 }: SortableSectionRowProps) {
   const id = sectionDragId(section.id);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -645,6 +652,9 @@ function SortableSectionRow({
                       onDuplicate={
                         onDuplicateLesson ? () => onDuplicateLesson(section.id, item.id) : undefined
                       }
+                      itemIssues={publishIssues.filter(
+                        (issue) => issue.target.type === "lesson" && issue.target.id === item.id
+                      )}
                     />
                   );
                 }
@@ -662,6 +672,9 @@ function SortableSectionRow({
                         onDuplicateQuiz ? () => onDuplicateQuiz(section.id, item.id) : undefined
                       }
                       isQuiz
+                      itemIssues={publishIssues.filter(
+                        (issue) => issue.target.type === "quiz" && issue.target.id === item.id
+                      )}
                     />
                   );
                 }
@@ -713,6 +726,7 @@ interface SortableItemRowProps {
   onDelete?: () => void;
   onDuplicate?: () => void;
   isQuiz?: boolean;
+  itemIssues?: PublishIssue[];
 }
 
 function SortableItemRow({
@@ -728,6 +742,7 @@ function SortableItemRow({
   onDelete,
   onDuplicate,
   isQuiz,
+  itemIssues = [],
 }: SortableItemRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: dragId,
@@ -741,6 +756,8 @@ function SortableItemRow({
   const isLessonSelected = selected.type === "lesson" && selected.id === item.id;
   const isQuizSelected =
     (selected.type === "quiz" || selected.type === "exam") && selected.id === item.id;
+  const hasError = itemIssues.some((issue) => issue.severity === "error");
+  const issueTitle = itemIssues[0]?.message;
 
   return (
     <li ref={setNodeRef} style={style} className={cn(isDragging && "opacity-50")}>
@@ -773,12 +790,22 @@ function SortableItemRow({
             }
           }}
           className={cn(
-            "min-w-0 flex-1 truncate rounded-sm px-1 py-1.5 text-left text-sm focus:outline-none focus:ring-2 focus:ring-brand-500",
-            isQuiz ? "flex items-center gap-2 text-slate-600" : "text-slate-700"
+            "flex min-w-0 flex-1 items-center gap-1.5 rounded-sm px-1 py-1.5 text-left text-sm focus:outline-none focus:ring-2 focus:ring-brand-500",
+            isQuiz ? "text-slate-600" : "text-slate-700"
           )}
+          title={issueTitle}
         >
           {isQuiz && <ClipboardList className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden />}
           <span className="truncate">{item.title}</span>
+          {itemIssues.length > 0 ? (
+            <Badge
+              variant={hasError ? "danger" : "warning"}
+              className="shrink-0 px-1.5 py-0 normal-case"
+              title={issueTitle}
+            >
+              {itemIssues.length}
+            </Badge>
+          ) : null}
           {isQuiz && <span className="ml-auto text-[10px] uppercase text-slate-400">Quiz</span>}
         </button>
         <div className="hidden items-center gap-0.5 group-focus-within:flex group-hover:flex">

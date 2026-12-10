@@ -1,28 +1,29 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { requireOrdersStaff } from "@/lib/auth/staff";
 import { listOfflineOrderFormOptions } from "@/features/orders/queries";
 import { RecordOfflineOrderForm } from "@/components/orders/record-offline-order-form";
+import { AdminPageHeader } from "@/components/admin/page-header";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default async function AdminNewOfflineOrderPage() {
   await requireOrdersStaff();
+  const t = await getTranslations("AdminOrders");
   const { students, courses, bundles } = await listOfflineOrderFormOptions();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link href="/admin/orders" className="text-sm text-slate-500 hover:text-brand-700">
-          ← Orders
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-          Record offline payment
-        </h1>
-        <p className="text-sm text-slate-500">
-          Reception / desk payments for online courses and bundles. Create a walk-in student here or
-          pick an existing one. Stripe online checkout is unchanged.
-        </p>
-      </div>
+      <AdminPageHeader
+        backHref="/admin/orders"
+        backLabel={t("backToOrders")}
+        title={t("newTitle")}
+        description={t("newDescription")}
+      />
 
-      <RecordOfflineOrderForm students={students} courses={courses} bundles={bundles} />
+      <Card className="bg-[var(--admin-surface)] p-0">
+        <CardContent className="p-6">
+          <RecordOfflineOrderForm students={students} courses={courses} bundles={bundles} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

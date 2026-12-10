@@ -1,0 +1,21 @@
+---
+description: TypeScript and Next.js conventions for the AIGS web and mobile apps
+globs:
+  - "**/*.ts"
+  - "**/*.tsx"
+alwaysApply: false
+---
+
+# Coding standards
+
+- Strict TypeScript. Do not add `any` without a short comment naming the technical reason.
+- Server Components by default. Add `"use client"` on the interactive child, not the whole page.
+- Authenticated mutations go through Server Actions. Route Handlers are for webhooks, raw bodies, and external callbacks.
+- Validate mutation inputs with Zod. New domain schemas go in `features/<domain>/schema.ts`.
+- Reuse `components/ui/` before adding another generic button, input, or dialog.
+- In-app links and redirects use `@/i18n/navigation`, not `next/link` or `next/navigation`, so the locale prefix survives.
+- New UI strings go into `messages/en.json`, `messages/th.json`, and `messages/zh.json` together. Missing keys throw at runtime.
+- Format dates with `formatDate` / `formatDateTime` and an explicit locale. Do not call `toLocaleString()` during SSR.
+- Play direct video files with `<video controls playsInline>`, not an iframe.
+- Pass TipTap `editor.getJSON()` through `JSON.parse(JSON.stringify(...))` before a Server Action.
+- Under `mobile/`, match `mobile/App.tsx` and `mobile/src/screens/`. `mobile/AGENTS.md` still describes Expo Router, which this app does not use.

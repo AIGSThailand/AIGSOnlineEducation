@@ -1,0 +1,44 @@
+---
+description: UI/UX and design-system constraints for AIGS web UI work
+globs:
+  - "app/**/*.tsx"
+  - "components/**/*.tsx"
+  - "docs/design/**"
+  - "messages/*.json"
+alwaysApply: false
+---
+
+# UI / UX
+
+Applies when designing or implementing web UI. Complements `coding-standards.mdc` and `security.mdc`; does not replace them.
+
+## Design system
+
+- Prefer tokens in `app/globals.css` and `docs/design/design-tokens.json`. Do not invent new brand hex values without a `docs/design/design-decisions.md` entry and approval.
+- Reuse `components/ui/` and existing feature components before adding primitives. Update `docs/design/component-library.md` when a new shared component ships.
+- Keep visual hierarchy clear: one page title, muted supporting text, one primary CTA group where actions exist.
+- Use consistent spacing (Tailwind scale) and prefer `rounded-sm` for controls unless the surrounding pattern already differs.
+
+## Navigation and i18n
+
+- In-app links and redirects use `@/i18n/navigation`.
+- New strings go in `messages/en.json`, `messages/th.json`, and `messages/zh.json` together.
+- Do not add nav items that bypass role allowlists in `lib/auth/staff.ts` or middleware.
+
+## Responsive and states
+
+- Plan layouts for mobile, tablet, and desktop. Staff tables need `overflow-x-auto` or a stacked alternative below `md`.
+- Provide loading, empty, error, and success treatment for interactive flows. Empty states should offer a recovery action when filters are active.
+
+## Accessibility
+
+- Target WCAG 2.2 AA for new or redesigned UI: labels on inputs, visible focus, no nested interactives, do not convey status by color alone.
+- Keyboard access for menus and dialogs when those components are touched.
+
+## Safety and scope
+
+- Preserve business logic, routes, handlers, and authorization. UI changes must not weaken server checks or RLS.
+- Do not redesign unrelated pages in the same change.
+- Do not add a new CSS/UI framework without explicit approval.
+- Design specs and prototypes belong under `docs/design/` until human design approval; then the developer implements in application source.
+- Do not claim visual or browser checks passed unless they were run with evidence.

@@ -19,6 +19,7 @@ import type {
 } from "@/features/courses/types";
 import type { CourseAccessType, CourseProgressionType } from "@/types/database.types";
 import { formatDateTime } from "@/lib/utils";
+import type { EditorFlushHandle } from "./editor-flush";
 
 const AUTOSAVE_MS = 1200;
 
@@ -28,6 +29,7 @@ interface CourseSettingsProps {
   isAdmin: boolean;
   permissions?: CourseBuilderPermissions;
   onSaveStatusChange: (status: SaveStatus) => void;
+  onRegisterFlush?: (handle: EditorFlushHandle | null) => void;
   onPublish?: () => void;
   onArchive?: () => void;
 }
@@ -48,6 +50,7 @@ export function CourseSettings({
   isAdmin,
   permissions,
   onSaveStatusChange,
+  onRegisterFlush,
   onPublish,
   onArchive,
 }: CourseSettingsProps) {
@@ -180,6 +183,33 @@ export function CourseSettings({
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
   }, []);
+
+  const persistRef = useRef(persistSettings);
+  persistRef.current = persistSettings;
+
+  useEffect(() => {
+    if (!onRegisterFlush) return;
+    onRegisterFlush({
+      flush: async () => {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        if (!dirtyRef.current) return true;
+        const result = await persistRef.current();
+        return result.success;
+      },
+      discardLocal: () => {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        setForm(formFromCourse(course));
+        setStripeProductId(course.stripeProductId || "");
+        setStripePriceId(course.stripePriceId || "");
+        setDirty(false);
+        dirtyRef.current = false;
+        setError(null);
+        setStripeError(null);
+        onSaveStatusChange("idle");
+      },
+    });
+    return () => onRegisterFlush(null);
+  }, [onRegisterFlush, course, onSaveStatusChange]);
 
   const accessHint = ACCESS_HINTS[form.accessType];
   const commerceLooksPaid = Boolean(stripePriceId.trim());

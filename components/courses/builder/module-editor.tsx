@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,12 +8,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { updateModuleAction } from "@/features/courses/builder/actions";
 import type { CourseStructureModuleItem, SaveStatus } from "@/features/courses/types";
+import type { EditorFlushHandle } from "./editor-flush";
 
 interface ModuleEditorProps {
   courseId: string;
   module: CourseStructureModuleItem;
   onSaveStatusChange: (status: SaveStatus) => void;
   saveSignal?: number;
+  onRegisterFlush?: (handle: EditorFlushHandle | null) => void;
 }
 
 export function ModuleEditor({
@@ -21,6 +23,7 @@ export function ModuleEditor({
   module,
   onSaveStatusChange,
   saveSignal,
+  onRegisterFlush,
 }: ModuleEditorProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -28,35 +31,60 @@ export function ModuleEditor({
   const [description, setDescription] = useState(module.description || "");
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const titleRef = useRef(title);
+  const descriptionRef = useRef(description);
+  titleRef.current = title;
+  descriptionRef.current = description;
+
+  const resetFromModule = useCallback(() => {
     setTitle(module.title);
     setDescription(module.description || "");
+    setError(null);
   }, [module]);
 
-  const handleSave = () => {
+  useEffect(() => {
+    resetFromModule();
+  }, [resetFromModule]);
+
+  const handleSave = useCallback(async (): Promise<boolean> => {
     onSaveStatusChange("saving");
     setError(null);
-    startTransition(async () => {
-      const result = await updateModuleAction({
-        courseId,
-        moduleId: module.id,
-        title,
-        description,
-      });
-      if (result.success) {
-        onSaveStatusChange("saved");
-        router.refresh();
-      } else {
-        setError(result.error);
-        onSaveStatusChange("error");
-      }
+    const result = await updateModuleAction({
+      courseId,
+      moduleId: module.id,
+      title: titleRef.current,
+      description: descriptionRef.current,
     });
-  };
+    if (result.success) {
+      onSaveStatusChange("saved");
+      router.refresh();
+      return true;
+    }
+    setError(result.error);
+    onSaveStatusChange("error");
+    return false;
+  }, [courseId, module.id, onSaveStatusChange, router]);
 
   useEffect(() => {
-    if (saveSignal && saveSignal > 0) handleSave();
+    if (saveSignal && saveSignal > 0) {
+      startTransition(() => {
+        void handleSave();
+      });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveSignal]);
+
+  useEffect(() => {
+    if (!onRegisterFlush) return;
+    onRegisterFlush({
+      flush: async () => handleSave(),
+      discardLocal: () => {
+        resetFromModule();
+        onSaveStatusChange("idle");
+      },
+    });
+    return () => onRegisterFlush(null);
+  }, [onRegisterFlush, handleSave, resetFromModule, onSaveStatusChange]);
 
   return (
     <div className="space-y-6">
@@ -98,7 +126,15 @@ export function ModuleEditor({
         <p className="text-xs text-slate-500">Sort order: {module.sortOrder + 1}</p>
       </div>
 
-      <Button type="button" onClick={handleSave} isLoading={isPending}>
+      <Button
+        type="button"
+        onClick={() => {
+          startTransition(() => {
+            void handleSave();
+          });
+        }}
+        isLoading={isPending}
+      >
         Save module
       </Button>
     </div>
