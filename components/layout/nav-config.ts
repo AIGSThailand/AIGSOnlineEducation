@@ -33,6 +33,31 @@ export type NavSection = {
   items: NavItem[];
 };
 
+const receptionNav: NavSection[] = [
+  {
+    title: "Overview",
+    items: [{ label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    title: "Sell",
+    items: [{ label: "Orders", href: "/admin/orders", icon: ShoppingBag }],
+  },
+];
+
+const registrarNav: NavSection[] = [
+  {
+    title: "Overview",
+    items: [{ label: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard }],
+  },
+  {
+    title: "People",
+    items: [
+      { label: "Students", href: "/admin/students", icon: Contact },
+      { label: "Enrollments", href: "/admin/enrollments", icon: GraduationCap },
+    ],
+  },
+];
+
 export const roleNavSections: Record<UserRole, NavSection[]> = {
   admin: [
     {
@@ -81,6 +106,8 @@ export const roleNavSections: Record<UserRole, NavSection[]> = {
       ],
     },
   ],
+  reception: receptionNav,
+  registrar: registrarNav,
   instructor: [
     {
       title: "Teaching",

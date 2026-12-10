@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
   getStudentRecordHeader,
-  listQuizAttemptsForStudent,
+  listQuizAttemptsPage,
+  listStudentCertificatesForRecord,
+  listStudentCoursesPage,
   listStudentEnrollmentsForRecord,
 } from "@/features/students/queries";
 import {
@@ -13,6 +15,7 @@ import {
 import { StudentCoursesPanel } from "@/components/students/student-courses-panel";
 import { StudentQuizAttemptsPanel } from "@/components/students/student-quiz-attempts-panel";
 import { StudentExamResultsPanel } from "@/components/students/student-exam-results-panel";
+import { StudentCertificatesPanel } from "@/components/students/student-certificates-panel";
 import { formatDate } from "@/lib/utils";
 
 export default async function InstructorStudentRecordPage({
@@ -20,7 +23,13 @@ export default async function InstructorStudentRecordPage({
   searchParams,
 }: {
   params: { userId: string };
-  searchParams?: { tab?: string; course?: string };
+  searchParams?: {
+    tab?: string;
+    course?: string;
+    status?: string;
+    outcome?: string;
+    page?: string;
+  };
 }) {
   const user = await requireAuth();
   if (user.profile?.role !== "instructor" && user.profile?.role !== "admin") {
@@ -30,22 +39,39 @@ export default async function InstructorStudentRecordPage({
   const header = await getStudentRecordHeader(params.userId);
   if (!header) notFound();
 
-  const tab = parseStudentRecordTab(searchParams?.tab);
+  const staffTabs = { orders: false, records: false };
+  const tab = parseStudentRecordTab(searchParams?.tab, staffTabs);
   const courseId = searchParams?.course?.trim() || null;
+  const page = Math.max(1, Number(searchParams?.page || "1") || 1);
   const recordBase = `/instructor/students/record`;
 
-  const enrollments =
-    tab === "courses" || tab === "quizzes"
-      ? await listStudentEnrollmentsForRecord(params.userId)
-      : [];
+  const enrollmentsForFilters =
+    tab === "quizzes" ? await listStudentEnrollmentsForRecord(params.userId) : [];
 
-  const attempts =
+  const coursesPage =
+    tab === "courses"
+      ? await listStudentCoursesPage(params.userId, {
+          status: searchParams?.status,
+          page,
+        })
+      : null;
+
+  const attemptsPage =
     tab === "quizzes"
-      ? await listQuizAttemptsForStudent(params.userId, { courseId })
-      : [];
+      ? await listQuizAttemptsPage(params.userId, {
+          courseId,
+          outcome: searchParams?.outcome,
+          page,
+        })
+      : null;
+
+  const certificates =
+    tab === "certificates" ? await listStudentCertificatesForRecord(params.userId) : [];
 
   const courseFilters = Array.from(
-    new Map(enrollments.map((e) => [e.courseId, { id: e.courseId, title: e.courseTitle }])).values()
+    new Map(
+      enrollmentsForFilters.map((e) => [e.courseId, { id: e.courseId, title: e.courseTitle }])
+    ).values()
   );
 
   return (
@@ -62,21 +88,43 @@ export default async function InstructorStudentRecordPage({
         </p>
       </div>
 
-      <StudentRecordTabs userId={header.id} active={tab} basePath={recordBase} />
+      <StudentRecordTabs
+        userId={header.id}
+        active={tab}
+        basePath={recordBase}
+        staffTabs={staffTabs}
+      />
 
-      {tab === "courses" ? (
-        <StudentCoursesPanel rows={enrollments} enrollmentBasePath="/instructor/students" />
-      ) : null}
-      {tab === "quizzes" ? (
-        <StudentQuizAttemptsPanel
-          attempts={attempts}
+      {tab === "courses" && coursesPage ? (
+        <StudentCoursesPanel
+          rows={coursesPage.rows}
+          enrollmentBasePath="/instructor/students"
           userId={header.id}
-          selectedCourseId={courseId}
+          basePath={recordBase}
+          status={coursesPage.status}
+          page={coursesPage.page}
+          totalPages={coursesPage.totalPages}
+          total={coursesPage.total}
+          allowExtend
+        />
+      ) : null}
+      {tab === "quizzes" && attemptsPage ? (
+        <StudentQuizAttemptsPanel
+          attempts={attemptsPage.rows}
+          userId={header.id}
+          selectedCourseId={attemptsPage.courseId}
+          selectedOutcome={attemptsPage.outcome}
           courses={courseFilters}
           basePath={recordBase}
+          page={attemptsPage.page}
+          totalPages={attemptsPage.totalPages}
+          total={attemptsPage.total}
         />
       ) : null}
       {tab === "exams" ? <StudentExamResultsPanel /> : null}
+      {tab === "certificates" ? (
+        <StudentCertificatesPanel certificates={certificates} detailBasePath={null} />
+      ) : null}
     </div>
   );
 }

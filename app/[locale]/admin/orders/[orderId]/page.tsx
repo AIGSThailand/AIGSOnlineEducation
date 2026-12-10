@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAdmin } from "@/features/courses/permissions";
+import { requireOrdersStaff } from "@/lib/auth/staff";
 import { getOrderForAdmin } from "@/features/orders/queries";
 import { formatStripeAmount } from "@/lib/stripe/format-money";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { OrderDocumentLinks } from "@/components/orders/order-document-links";
 import { PaymentChannelBadge } from "@/components/orders/payment-channel-badge";
+import { OrderAccessBadge } from "@/components/orders/order-access-badge";
+import { RetryEnrollmentButton } from "@/components/orders/retry-enrollment-button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface PageProps {
@@ -13,7 +15,7 @@ interface PageProps {
 }
 
 export default async function AdminOrderDetailPage({ params }: PageProps) {
-  await requireAdmin();
+  await requireOrdersStaff();
   const order = await getOrderForAdmin(params.orderId);
   if (!order) notFound();
 
@@ -36,9 +38,21 @@ export default async function AdminOrderDetailPage({ params }: PageProps) {
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-500">Status</span>
+              <span className="text-slate-500">Payment</span>
               <OrderStatusBadge status={order.status} />
             </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500">Access</span>
+              <OrderAccessBadge access={order.access} />
+            </div>
+            {order.access === "missing" ? (
+              <div className="rounded-sm border border-amber-200 bg-amber-50 p-3">
+                <p className="mb-2 text-sm text-amber-950">
+                  Paid · Enrollment missing. Retry grants access without charging again.
+                </p>
+                <RetryEnrollmentButton orderId={order.id} />
+              </div>
+            ) : null}
             <div className="flex items-center justify-between gap-3">
               <span className="text-slate-500">Channel</span>
               <PaymentChannelBadge channel={order.paymentChannel} />

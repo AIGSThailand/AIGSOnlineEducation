@@ -18,6 +18,7 @@ export type EnrollmentProgressRow = {
   courseTitle: string;
   status: string;
   enrolledAt: string;
+  expiresAt: string | null;
   completed: number;
   total: number;
   percent: number;
@@ -50,6 +51,7 @@ type EnrollmentRecord = {
   id: string;
   status: string;
   enrolled_at: string;
+  expires_at: string | null;
   student_id: string;
   course_id: string;
   wordpress_enrollment_id: number | null;
@@ -104,7 +106,7 @@ async function fetchPaged<T>(
 async function staffCourseIds(): Promise<string[] | null> {
   const user = await getCurrentUser();
   const role = user?.profile?.role;
-  if (role === "admin") return null;
+  if (role === "admin" || role === "registrar") return null;
   if (role !== "instructor" || !user) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -212,6 +214,7 @@ function summarize(
     courseTitle: course?.title || "Course",
     status: enrollment.status,
     enrolledAt: enrollment.enrolled_at,
+    expiresAt: enrollment.expires_at,
     completed,
     total,
     percent: total === 0 ? 0 : Math.round((completed / total) * 100),
@@ -338,22 +341,33 @@ function courseFilter(raw: string | undefined, allowed: string[] | null): string
   return value;
 }
 
-export async function listEnrollmentProgress(rawCourseId?: string): Promise<{
+export const ENROLLMENT_EXPIRING_WITHIN_DAYS = 14;
+
+export async function listEnrollmentProgress(
+  rawCourseId?: string,
+  options?: { expiringSoon?: boolean }
+): Promise<{
   courses: CourseOption[];
   rows: EnrollmentProgressRow[];
   selectedCourseId: string | null;
+  expiringSoon: boolean;
 }> {
   const allowed = await staffCourseIds();
   if (allowed && allowed.length === 0) {
-    return { courses: [], rows: [], selectedCourseId: null };
+    return { courses: [], rows: [], selectedCourseId: null, expiringSoon: false };
   }
   const selectedCourseId = courseFilter(rawCourseId, allowed);
+  const expiringSoon = !!options?.expiringSoon;
   const supabase = await createClient();
 
   let courseQuery = supabase.from("courses").select("id, title").order("title", { ascending: true });
   if (allowed) courseQuery = courseQuery.in("id", allowed);
   const { data: courseRows, error: courseError } = await courseQuery.returns<CourseOption[]>();
   if (courseError) throw new Error(courseError.message);
+
+  const now = new Date();
+  const until = new Date(now.getTime());
+  until.setUTCDate(until.getUTCDate() + ENROLLMENT_EXPIRING_WITHIN_DAYS);
 
   const enrollments = await fetchPaged<EnrollmentRecord>((from, to) => {
     let query = supabase
@@ -363,6 +377,7 @@ export async function listEnrollmentProgress(rawCourseId?: string): Promise<{
         id,
         status,
         enrolled_at,
+        expires_at,
         student_id,
         course_id,
         wordpress_enrollment_id,
@@ -375,6 +390,13 @@ export async function listEnrollmentProgress(rawCourseId?: string): Promise<{
       .order("id", { ascending: true });
     if (selectedCourseId) query = query.eq("course_id", selectedCourseId);
     else if (allowed) query = query.in("course_id", allowed);
+    if (expiringSoon) {
+      query = query
+        .eq("status", "active")
+        .not("expires_at", "is", null)
+        .gte("expires_at", now.toISOString())
+        .lte("expires_at", until.toISOString());
+    }
     return query.range(from, to);
   });
 
@@ -397,7 +419,7 @@ export async function listEnrollmentProgress(rawCourseId?: string): Promise<{
     )
   );
 
-  return { courses: courseRows || [], rows, selectedCourseId };
+  return { courses: courseRows || [], rows, selectedCourseId, expiringSoon };
 }
 
 /** Enrollments + progress for one student (admin: all; instructor: own courses only). */
@@ -417,6 +439,7 @@ export async function listEnrollmentProgressForStudent(
         id,
         status,
         enrolled_at,
+        expires_at,
         student_id,
         course_id,
         wordpress_enrollment_id,
@@ -464,6 +487,7 @@ export async function getEnrollmentProgress(enrollmentId: string): Promise<Enrol
       id,
       status,
       enrolled_at,
+      expires_at,
       student_id,
       course_id,
       wordpress_enrollment_id,

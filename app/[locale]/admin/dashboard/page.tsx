@@ -2,65 +2,156 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { countAdminAssignments, countAdminQuizzes } from "@/features/curriculum/admin-index";
-import { Users, BookOpen, GraduationCap, FileCheck, HelpCircle } from "lucide-react";
+import { countPaidOrdersMissingAccess } from "@/features/orders/queries";
+import {
+  countEnrollmentsExpiringSoon,
+  countOpenSupportTickets,
+  EXPIRING_WITHIN_DAYS,
+} from "@/features/admin/dashboard-counts";
+import { getStaffCapabilities } from "@/lib/auth/staff";
+import {
+  Users,
+  BookOpen,
+  GraduationCap,
+  FileCheck,
+  HelpCircle,
+  AlertTriangle,
+  LifeBuoy,
+  Clock,
+} from "lucide-react";
 
 export default async function AdminDashboardPage() {
+  const { platformAdmin, orders, studentRecords } = await getStaffCapabilities();
   const supabase = await createClient();
 
-  const [{ count: userCount }, { count: courseCount }, { count: enrollmentCount }, assignmentCount, quizCount] =
-    await Promise.all([
-      supabase.from("profiles").select("*", { count: "exact", head: true }),
-      supabase.from("courses").select("*", { count: "exact", head: true }),
-      supabase.from("enrollments").select("*", { count: "exact", head: true }),
-      countAdminAssignments(),
-      countAdminQuizzes(),
-    ]);
+  const [
+    userCount,
+    courseCount,
+    enrollmentCount,
+    assignmentCount,
+    quizCount,
+    paidNoAccessCount,
+    openTicketsCount,
+    expiringSoonCount,
+  ] = await Promise.all([
+    platformAdmin
+      ? supabase.from("profiles").select("*", { count: "exact", head: true }).then((r) => r.count ?? 0)
+      : Promise.resolve(0),
+    platformAdmin
+      ? supabase.from("courses").select("*", { count: "exact", head: true }).then((r) => r.count ?? 0)
+      : Promise.resolve(0),
+    platformAdmin
+      ? supabase
+          .from("enrollments")
+          .select("*", { count: "exact", head: true })
+          .eq("status", "active")
+          .then((r) => r.count ?? 0)
+      : Promise.resolve(0),
+    platformAdmin ? countAdminAssignments() : Promise.resolve(0),
+    platformAdmin ? countAdminQuizzes() : Promise.resolve(0),
+    orders ? countPaidOrdersMissingAccess() : Promise.resolve(0),
+    platformAdmin ? countOpenSupportTickets() : Promise.resolve(0),
+    studentRecords ? countEnrollmentsExpiringSoon() : Promise.resolve(0),
+  ]);
+
+  const showNeedsAttention = orders || studentRecords || platformAdmin;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Admin overview</h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Users, courses, enrollments, assignments, and quizzes on this environment.
+          {platformAdmin
+            ? "Work queue first — then platform totals for this environment."
+            : orders
+              ? "Desk work queue for orders and access recovery."
+              : "Student records and enrollments that need attention."}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
-          title="Total Users"
-          value={userCount ?? 0}
-          description="Registered platform accounts"
-          icon={Users}
-        />
-        <StatCard
-          title="Total Courses"
-          value={courseCount ?? 0}
-          description="Published & draft courses"
-          icon={BookOpen}
-        />
-        <StatCard
-          title="Active Enrollments"
-          value={enrollmentCount ?? 0}
-          description="Students in active courses"
-          icon={GraduationCap}
-        />
-        <Link href="/admin/assignments" className="block">
-          <StatCard
-            title="Assignments"
-            value={assignmentCount}
-            description="Lessons completed by submission"
-            icon={FileCheck}
-          />
-        </Link>
-        <Link href="/admin/quizzes" className="block">
-          <StatCard
-            title="Quizzes"
-            value={quizCount}
-            description="Quizzes across all courses"
-            icon={HelpCircle}
-          />
-        </Link>
-      </div>
+      {showNeedsAttention ? (
+        <div>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Needs attention
+          </h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {orders ? (
+              <Link href="/admin/orders?status=paid&access=missing" className="block">
+                <StatCard
+                  title="Paid · no access"
+                  value={paidNoAccessCount}
+                  description="Paid orders missing course or bundle access"
+                  icon={AlertTriangle}
+                />
+              </Link>
+            ) : null}
+            {platformAdmin ? (
+              <Link href="/admin/support" className="block">
+                <StatCard
+                  title="Open support tickets"
+                  value={openTicketsCount}
+                  description="Tickets with status open or pending"
+                  icon={LifeBuoy}
+                />
+              </Link>
+            ) : null}
+            {studentRecords ? (
+              <Link href="/admin/enrollments?expiring=soon" className="block">
+                <StatCard
+                  title="Enrollments expiring soon"
+                  value={expiringSoonCount}
+                  description={`Active access ending within ${EXPIRING_WITHIN_DAYS} days`}
+                  icon={Clock}
+                />
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {platformAdmin ? (
+        <div>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+            Platform
+          </h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <StatCard
+              title="Total Users"
+              value={userCount}
+              description="Registered platform accounts"
+              icon={Users}
+            />
+            <StatCard
+              title="Total Courses"
+              value={courseCount}
+              description="Published & draft courses"
+              icon={BookOpen}
+            />
+            <StatCard
+              title="Active Enrollments"
+              value={enrollmentCount}
+              description="Enrollments with status active"
+              icon={GraduationCap}
+            />
+            <Link href="/admin/assignments" className="block">
+              <StatCard
+                title="Assignments"
+                value={assignmentCount}
+                description="Lessons completed by submission"
+                icon={FileCheck}
+              />
+            </Link>
+            <Link href="/admin/quizzes" className="block">
+              <StatCard
+                title="Quizzes"
+                value={quizCount}
+                description="Quizzes across all courses"
+                icon={HelpCircle}
+              />
+            </Link>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

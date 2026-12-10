@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/features/courses/permissions";
+import { requireStudentRecordsStaff } from "@/lib/auth/staff";
 import { listStudentsForStaff } from "@/features/students/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ export default async function AdminStudentsPage({
 }: {
   searchParams?: { q?: string };
 }) {
-  await requireAdmin();
+  await requireStudentRecordsStaff();
   const q = searchParams?.q?.trim() || "";
   const students = await listStudentsForStaff(q);
 

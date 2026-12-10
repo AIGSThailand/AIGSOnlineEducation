@@ -54,6 +54,8 @@ export function UserRoleSelect({
       >
         <option value="student">Student</option>
         <option value="instructor">Instructor</option>
+        <option value="reception">Reception</option>
+        <option value="registrar">Registrar</option>
         <option value="admin">Admin</option>
       </Select>
       {error ? <p className="mt-1 text-xs text-rose-600">{error}</p> : null}

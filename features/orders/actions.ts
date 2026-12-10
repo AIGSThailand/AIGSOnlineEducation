@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/features/courses/permissions";
+import { requireOrdersStaff } from "@/lib/auth/staff";
 import { ensureStudentForOfflineOrder } from "@/features/orders/ensure-student";
 import { createAndFulfillOfflineOrder } from "@/features/orders/fulfill-offline";
+import { retryEnrollmentForPaidOrder } from "@/features/orders/retry-enrollment";
 import { createOfflineOrderSchema } from "@/features/orders/schema";
 import { getPublicPriceDetails } from "@/lib/stripe/public-price";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -39,7 +40,7 @@ type ActionResult =
   | { success: false; error: string };
 
 export async function createOfflineOrderAction(input: unknown): Promise<ActionResult> {
-  const adminUser = await requireAdmin();
+  const adminUser = await requireOrdersStaff();
   const parsed = createOfflineOrderSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message || "Invalid input." };
@@ -124,7 +125,7 @@ export async function suggestOfflinePriceAction(input: {
   | { success: true; currency: string; amountMajor: number; formatted: string }
   | { success: false; error: string }
 > {
-  await requireAdmin();
+  await requireOrdersStaff();
 
   const db = createAdminClient();
   let priceId: string | null = null;
@@ -167,4 +168,28 @@ export async function suggestOfflinePriceAction(input: {
     amountMajor: primary.unitAmount / divisor,
     formatted: primary.formatted,
   };
+}
+
+/** Grant access for a paid order that is missing enrollment — never charges again. */
+export async function retryEnrollmentAction(
+  orderId: string
+): Promise<{ success: true } | { success: false; error: string }> {
+  await requireOrdersStaff();
+  if (!orderId?.trim()) {
+    return { success: false, error: "Order id is required." };
+  }
+
+  const result = await retryEnrollmentForPaidOrder(orderId.trim());
+  if (!result.ok) {
+    return { success: false, error: result.error };
+  }
+
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin/dashboard");
+  revalidatePath("/admin/enrollments");
+  if (result.order.courseId) revalidatePath(`/courses/${result.order.courseId}`);
+  if (result.order.groupId) revalidatePath(`/bundles/${result.order.groupId}`);
+
+  return { success: true };
 }

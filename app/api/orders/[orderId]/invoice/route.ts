@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
+import { canManageOrders } from "@/lib/auth/staff";
 import { getOrderForDocumentAccess } from "@/features/orders/queries";
 import { resolveOrderDocumentLinks } from "@/lib/stripe/order-documents";
 
@@ -21,7 +22,7 @@ export async function GET(
   const order = await getOrderForDocumentAccess(
     params.orderId,
     user.id,
-    user.profile?.role === "admin"
+    canManageOrders(user)
   );
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });

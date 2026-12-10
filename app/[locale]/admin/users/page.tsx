@@ -107,6 +107,8 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
             <option value="all">All roles</option>
             <option value="student">Student</option>
             <option value="instructor">Instructor</option>
+            <option value="reception">Reception</option>
+            <option value="registrar">Registrar</option>
             <option value="admin">Admin</option>
           </Select>
         </div>

@@ -19,7 +19,7 @@ export async function DashboardShell({ user, children }: DashboardShellProps) {
   if (role === "student") {
     const unpaid = await countUnpaidOrdersForUser(user.id);
     if (unpaid > 0) badges["/student/orders"] = unpaid;
-  } else if (role === "admin") {
+  } else if (role === "admin" || role === "reception") {
     const pending = await countPendingOrdersForAdmin();
     if (pending > 0) badges["/admin/orders"] = pending;
   }

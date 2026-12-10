@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { OrderPaymentChannel, OrderStatus } from "@/features/orders/types";
 
+export type OrderAccessState = "granted" | "missing" | "n/a";
+
 export type OrderListItem = {
   id: string;
   userId: string;
@@ -27,6 +29,28 @@ export type OrderListItem = {
   groupName: string | null;
   userEmail: string | null;
   userName: string | null;
+  /** Paid orders only: whether the student has course/bundle access. */
+  access: OrderAccessState;
+};
+
+export type AdminOrderListFilters = {
+  status?: OrderStatus | "all";
+  paymentChannel?: OrderPaymentChannel | "all";
+  /** paid orders only: granted | missing | all */
+  access?: "granted" | "missing" | "all";
+  q?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
+};
+
+export type AdminOrderListResult = {
+  rows: OrderListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 };
 
 export type OfflineOrderCatalogOption = {
@@ -81,7 +105,7 @@ function displayName(
   return name || profile.email || null;
 }
 
-function mapOrderRow(row: OrderJoinRow): OrderListItem {
+function mapOrderRow(row: OrderJoinRow, access: OrderAccessState = "n/a"): OrderListItem {
   return {
     id: row.id,
     userId: row.user_id,
@@ -107,6 +131,7 @@ function mapOrderRow(row: OrderJoinRow): OrderListItem {
     groupName: row.groups?.name ?? null,
     userEmail: row.profiles?.email ?? null,
     userName: displayName(row.profiles),
+    access,
   };
 }
 
@@ -137,6 +162,108 @@ const ORDER_SELECT = `
 `;
 
 const UNPAID_STATUSES: OrderStatus[] = ["pending", "failed", "cancelled"];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PAGE_SIZE_DEFAULT = 50;
+
+async function resolveAccessForOrders(orders: OrderJoinRow[]): Promise<Map<string, OrderAccessState>> {
+  const result = new Map<string, OrderAccessState>();
+  const paid = orders.filter((o) => o.status === "paid");
+  for (const o of orders) {
+    if (o.status !== "paid") result.set(o.id, "n/a");
+  }
+  if (paid.length === 0) return result;
+
+  const admin = createAdminClient();
+
+  const coursePairs = paid.filter((o) => o.course_id && !o.enrollment_id);
+  const groupPairs = paid.filter((o) => o.group_id);
+
+  const activeCourseKeys = new Set<string>();
+  if (coursePairs.length > 0) {
+    const userIds = Array.from(new Set(coursePairs.map((o) => o.user_id)));
+    const courseIds = Array.from(
+      new Set(coursePairs.map((o) => o.course_id!).filter(Boolean))
+    );
+    const { data: enrollments } = await admin
+      .from("enrollments")
+      .select("student_id, course_id")
+      .in("student_id", userIds)
+      .in("course_id", courseIds)
+      .eq("status", "active")
+      .returns<{ student_id: string; course_id: string }[]>();
+    for (const row of enrollments || []) {
+      activeCourseKeys.add(`${row.student_id}:${row.course_id}`);
+    }
+  }
+
+  const groupMemberKeys = new Set<string>();
+  if (groupPairs.length > 0) {
+    const userIds = Array.from(new Set(groupPairs.map((o) => o.user_id)));
+    const groupIds = Array.from(new Set(groupPairs.map((o) => o.group_id!).filter(Boolean)));
+    const { data: members } = await admin
+      .from("group_users")
+      .select("user_id, group_id")
+      .in("user_id", userIds)
+      .in("group_id", groupIds)
+      .returns<{ user_id: string; group_id: string }[]>();
+    for (const row of members || []) {
+      groupMemberKeys.add(`${row.user_id}:${row.group_id}`);
+    }
+  }
+
+  for (const o of paid) {
+    if (o.course_id) {
+      if (o.enrollment_id || activeCourseKeys.has(`${o.user_id}:${o.course_id}`)) {
+        result.set(o.id, "granted");
+      } else {
+        result.set(o.id, "missing");
+      }
+      continue;
+    }
+    if (o.group_id) {
+      result.set(
+        o.id,
+        groupMemberKeys.has(`${o.user_id}:${o.group_id}`) ? "granted" : "missing"
+      );
+      continue;
+    }
+    result.set(o.id, "missing");
+  }
+
+  return result;
+}
+
+export async function orderHasAccess(order: {
+  status: OrderStatus;
+  userId: string;
+  courseId: string | null;
+  groupId: string | null;
+  enrollmentId: string | null;
+}): Promise<OrderAccessState> {
+  if (order.status !== "paid") return "n/a";
+  const admin = createAdminClient();
+  if (order.courseId) {
+    if (order.enrollmentId) return "granted";
+    const { data } = await admin
+      .from("enrollments")
+      .select("id")
+      .eq("student_id", order.userId)
+      .eq("course_id", order.courseId)
+      .eq("status", "active")
+      .maybeSingle<{ id: string }>();
+    return data ? "granted" : "missing";
+  }
+  if (order.groupId) {
+    const { data } = await admin
+      .from("group_users")
+      .select("user_id")
+      .eq("user_id", order.userId)
+      .eq("group_id", order.groupId)
+      .maybeSingle<{ user_id: string }>();
+    return data ? "granted" : "missing";
+  }
+  return "missing";
+}
 
 /** Count unpaid orders for the signed-in student (nav badge). */
 export async function countUnpaidOrdersForUser(userId: string): Promise<number> {
@@ -175,7 +302,7 @@ export async function listUnpaidOrdersForUser(
     console.error("[Orders] listUnpaidOrdersForUser:", error.message);
     return [];
   }
-  return (data || []).map(mapOrderRow);
+  return (data || []).map((row) => mapOrderRow(row, "n/a"));
 }
 
 /** Count pending orders site-wide (admin nav badge). */
@@ -193,24 +320,202 @@ export async function countPendingOrdersForAdmin(): Promise<number> {
   return count ?? 0;
 }
 
-export async function listOrdersForAdmin(status?: OrderStatus | "all"): Promise<OrderListItem[]> {
+/**
+ * Paid orders where the student still lacks course enrollment or bundle membership.
+ * Scans in pages (admin volume is manageable); used for dashboard work-queue count.
+ */
+export async function countPaidOrdersMissingAccess(): Promise<number> {
   const admin = createAdminClient();
+  const pageSize = 200;
+  let offset = 0;
+  let missing = 0;
+
+  while (true) {
+    const { data, error } = await admin
+      .from("orders")
+      .select(ORDER_SELECT)
+      .eq("status", "paid")
+      .order("created_at", { ascending: false })
+      .range(offset, offset + pageSize - 1)
+      .returns<OrderJoinRow[]>();
+
+    if (error) {
+      console.error("[Orders] countPaidOrdersMissingAccess:", error.message);
+      return missing;
+    }
+    const rows = data || [];
+    if (rows.length === 0) break;
+
+    const accessMap = await resolveAccessForOrders(rows);
+    for (const row of rows) {
+      if (accessMap.get(row.id) === "missing") missing += 1;
+    }
+    if (rows.length < pageSize) break;
+    offset += pageSize;
+    if (offset > 5000) break;
+  }
+
+  return missing;
+}
+
+export async function listOrdersForAdmin(
+  filters: AdminOrderListFilters | OrderStatus | "all" = {}
+): Promise<AdminOrderListResult> {
+  const normalized: AdminOrderListFilters =
+    typeof filters === "string" ? { status: filters } : filters || {};
+
+  const page = Math.max(1, normalized.page ?? 1);
+  const pageSize = Math.min(100, Math.max(10, normalized.pageSize ?? PAGE_SIZE_DEFAULT));
+  const status = normalized.status && normalized.status !== "all" ? normalized.status : null;
+  const channel =
+    normalized.paymentChannel && normalized.paymentChannel !== "all"
+      ? normalized.paymentChannel
+      : null;
+  const accessFilter = normalized.access && normalized.access !== "all" ? normalized.access : null;
+  const q = normalized.q?.trim() || "";
+  const from = normalized.from?.trim() || "";
+  const to = normalized.to?.trim() || "";
+
+  const admin = createAdminClient();
+
+  // Access filter needs post-filter; fetch a wider window then page in memory when needed.
+  if (accessFilter) {
+    let query = admin
+      .from("orders")
+      .select(ORDER_SELECT)
+      .eq("status", "paid")
+      .order("created_at", { ascending: false })
+      .limit(1000);
+
+    if (channel) query = query.eq("payment_channel", channel);
+    if (from) query = query.gte("created_at", `${from}T00:00:00.000Z`);
+    if (to) query = query.lte("created_at", `${to}T23:59:59.999Z`);
+    if (q) {
+      if (UUID_RE.test(q)) {
+        query = query.eq("id", q);
+      } else {
+        const safe = q.replace(/[%_,]/g, " ").trim();
+        if (safe) {
+          query = query.or(
+            `payment_reference.ilike.%${safe}%,profiles.email.ilike.%${safe}%`
+          );
+        }
+      }
+    }
+
+    const { data, error } = await query.returns<OrderJoinRow[]>();
+    if (error) {
+      console.error("[Orders] listOrdersForAdmin:", error.message);
+      return { rows: [], total: 0, page, pageSize, totalPages: 1 };
+    }
+
+    const rows = data || [];
+    const accessMap = await resolveAccessForOrders(rows);
+    let mapped = rows.map((row) => mapOrderRow(row, accessMap.get(row.id) || "n/a"));
+    mapped = mapped.filter((row) => row.access === accessFilter);
+
+    // Client-side email/reference filter if join filter was unreliable
+    if (q && !UUID_RE.test(q)) {
+      const needle = q.toLowerCase();
+      mapped = mapped.filter(
+        (row) =>
+          row.userEmail?.toLowerCase().includes(needle) ||
+          row.paymentReference?.toLowerCase().includes(needle) ||
+          row.userName?.toLowerCase().includes(needle)
+      );
+    }
+
+    const total = mapped.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const start = (page - 1) * pageSize;
+    return {
+      rows: mapped.slice(start, start + pageSize),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
+  }
+
+  // Standard path: DB pagination
+  let countQuery = admin.from("orders").select("id", { count: "exact", head: true });
   let query = admin
     .from("orders")
     .select(ORDER_SELECT)
-    .order("created_at", { ascending: false })
-    .limit(200);
+    .order("created_at", { ascending: false });
 
-  if (status && status !== "all") {
+  if (status) {
+    countQuery = countQuery.eq("status", status);
     query = query.eq("status", status);
   }
-
-  const { data, error } = await query.returns<OrderJoinRow[]>();
-  if (error) {
-    console.error("[Orders] listOrdersForAdmin:", error.message);
-    return [];
+  if (channel) {
+    countQuery = countQuery.eq("payment_channel", channel);
+    query = query.eq("payment_channel", channel);
   }
-  return (data || []).map(mapOrderRow);
+  if (from) {
+    const fromIso = `${from}T00:00:00.000Z`;
+    countQuery = countQuery.gte("created_at", fromIso);
+    query = query.gte("created_at", fromIso);
+  }
+  if (to) {
+    const toIso = `${to}T23:59:59.999Z`;
+    countQuery = countQuery.lte("created_at", toIso);
+    query = query.lte("created_at", toIso);
+  }
+
+  if (q) {
+    if (UUID_RE.test(q)) {
+      countQuery = countQuery.eq("id", q);
+      query = query.eq("id", q);
+    } else {
+      const safe = q.replace(/[%_,]/g, " ").trim();
+      if (safe) {
+        // Resolve matching user ids by email, then OR with payment_reference
+        const { data: profiles } = await admin
+          .from("profiles")
+          .select("id")
+          .ilike("email", `%${safe}%`)
+          .limit(100)
+          .returns<{ id: string }[]>();
+        const userIds = (profiles || []).map((p) => p.id);
+        if (userIds.length > 0) {
+          countQuery = countQuery.or(
+            `payment_reference.ilike.%${safe}%,user_id.in.(${userIds.join(",")})`
+          );
+          query = query.or(
+            `payment_reference.ilike.%${safe}%,user_id.in.(${userIds.join(",")})`
+          );
+        } else {
+          countQuery = countQuery.ilike("payment_reference", `%${safe}%`);
+          query = query.ilike("payment_reference", `%${safe}%`);
+        }
+      }
+    }
+  }
+
+  const fromIdx = (page - 1) * pageSize;
+  const toIdx = fromIdx + pageSize - 1;
+
+  const [{ count, error: countError }, { data, error }] = await Promise.all([
+    countQuery,
+    query.range(fromIdx, toIdx).returns<OrderJoinRow[]>(),
+  ]);
+
+  if (countError || error) {
+    console.error(
+      "[Orders] listOrdersForAdmin:",
+      countError?.message || error?.message
+    );
+    return { rows: [], total: 0, page, pageSize, totalPages: 1 };
+  }
+
+  const rows = data || [];
+  const accessMap = await resolveAccessForOrders(rows);
+  const mapped = rows.map((row) => mapOrderRow(row, accessMap.get(row.id) || "n/a"));
+  const total = count ?? mapped.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  return { rows: mapped, total, page, pageSize, totalPages };
 }
 
 export async function getOrderForAdmin(orderId: string): Promise<OrderListItem | null> {
@@ -225,7 +530,9 @@ export async function getOrderForAdmin(orderId: string): Promise<OrderListItem |
     console.error("[Orders] getOrderForAdmin:", error.message);
     return null;
   }
-  return data ? mapOrderRow(data) : null;
+  if (!data) return null;
+  const accessMap = await resolveAccessForOrders([data]);
+  return mapOrderRow(data, accessMap.get(data.id) || "n/a");
 }
 
 export async function listOrdersForUser(userId: string): Promise<OrderListItem[]> {
@@ -242,7 +549,7 @@ export async function listOrdersForUser(userId: string): Promise<OrderListItem[]
     console.error("[Orders] listOrdersForUser:", error.message);
     return [];
   }
-  return (data || []).map(mapOrderRow);
+  return (data || []).map((row) => mapOrderRow(row, "n/a"));
 }
 
 export async function getOrderForUser(
@@ -261,7 +568,7 @@ export async function getOrderForUser(
     console.error("[Orders] getOrderForUser:", error.message);
     return null;
   }
-  return data ? mapOrderRow(data) : null;
+  return data ? mapOrderRow(data, "n/a") : null;
 }
 
 /** Load order for document access: owner or admin. */

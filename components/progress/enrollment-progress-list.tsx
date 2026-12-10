@@ -17,6 +17,7 @@ export function EnrollmentProgressList({
   rows,
   selectedCourseId,
   showBilling,
+  expiringSoon = false,
 }: {
   title: string;
   description: string;
@@ -25,6 +26,7 @@ export function EnrollmentProgressList({
   rows: EnrollmentProgressRow[];
   selectedCourseId: string | null;
   showBilling: boolean;
+  expiringSoon?: boolean;
 }) {
   return (
     <div className="space-y-6">
@@ -49,12 +51,21 @@ export function EnrollmentProgressList({
             ))}
           </select>
         </label>
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" name="expiring" value="soon" defaultChecked={expiringSoon} />
+          Expiring soon
+        </label>
         <button
           type="submit"
           className="h-10 rounded-sm bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"
         >
           Filter
         </button>
+        {expiringSoon ? (
+          <Link href={basePath} className="h-10 px-2 text-sm font-medium leading-10 text-slate-600 hover:text-brand-700">
+            Clear expiring filter
+          </Link>
+        ) : null}
       </form>
 
       <Card className="overflow-hidden p-0">
@@ -71,6 +82,7 @@ export function EnrollmentProgressList({
                   <th className="px-6 py-3">Progress</th>
                   <th className="px-6 py-3">Last activity</th>
                   <th className="px-6 py-3">Status</th>
+                  <th className="px-6 py-3">Expires</th>
                   {showBilling ? <th className="px-6 py-3">Stripe / WP</th> : null}
                   <th className="px-6 py-3">Enrolled</th>
                 </tr>
@@ -100,6 +112,9 @@ export function EnrollmentProgressList({
                       <td className="px-6 py-4">
                         <Badge variant={row.status === "active" ? "success" : "default"}>{row.status}</Badge>
                       </td>
+                      <td className="px-6 py-4 text-xs text-slate-500">
+                        {row.expiresAt ? formatDateTime(row.expiresAt) : "—"}
+                      </td>
                       {showBilling ? (
                         <td className="px-6 py-4 text-xs text-slate-500">
                           {row.stripeSubscriptionId || row.wordpressEnrollmentId || "—"}
@@ -110,7 +125,7 @@ export function EnrollmentProgressList({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={showBilling ? 7 : 6} className="px-6 py-8 text-center text-slate-500">
+                    <td colSpan={showBilling ? 8 : 7} className="px-6 py-8 text-center text-slate-500">
                       No enrollments yet.
                     </td>
                   </tr>
