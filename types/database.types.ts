@@ -140,6 +140,9 @@ export interface Database {
           wordpress_course_id: number | null;
           access_expiration_enabled: boolean;
           access_period_days: number | null;
+          level: string | null;
+          learning_outcomes: string[];
+          study_time_minutes: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -159,6 +162,9 @@ export interface Database {
           wordpress_course_id?: number | null;
           access_expiration_enabled?: boolean;
           access_period_days?: number | null;
+          level?: string | null;
+          learning_outcomes?: string[];
+          study_time_minutes?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -178,6 +184,9 @@ export interface Database {
           wordpress_course_id?: number | null;
           access_expiration_enabled?: boolean;
           access_period_days?: number | null;
+          level?: string | null;
+          learning_outcomes?: string[];
+          study_time_minutes?: number | null;
           created_at?: string;
           updated_at?: string;
         };

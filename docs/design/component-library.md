@@ -32,12 +32,14 @@ Maps reusable UI to files. Prefer these before creating new primitives.
 
 ## Public marketing
 
-| Piece | File |
-| --- | --- |
-| Header | `components/public/header/public-header.tsx` |
-| Footer | `components/public/footer/public-footer.tsx` |
-| Brand logo | `components/public/brand-logo.tsx` |
-| Public button | `components/public/public-button.tsx` |
+| Piece | File | Notes |
+| --- | --- | --- |
+| Header | `components/public/header/public-header.tsx` | |
+| Footer | `components/public/footer/public-footer.tsx` | |
+| Brand logo | `components/public/brand-logo.tsx` | |
+| Public button | `components/public/public-button.tsx` | |
+| Course overview / detail | `components/courses/course-detail-page.tsx` | Brand hero fold (meta, ≤3 outcomes, on-hero CTA Links, collapsed teaser). Helpers: `features/courses/overview-meta.ts`. Spec: [`specs/2026-12-10-course-overview-pattern.md`](./specs/2026-12-10-course-overview-pattern.md). |
+| Course contents nav | `components/courses/course-contents-nav.tsx` | Optional Outcomes jump when outcomes render. |
 
 ## Staff domain UI (examples)
 

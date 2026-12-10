@@ -17,7 +17,7 @@ interface BuyCourseButtonProps {
   label?: string;
   className?: string;
   size?: "sm" | "md" | "lg";
-  variant?: "primary" | "secondary" | "outline";
+  variant?: "primary" | "secondary" | "outline" | "ghost";
 }
 
 export function BuyCourseButton({

@@ -242,5 +242,32 @@
     "backToStudents": "ผู้เรียน",
     "joinedLabel": "เข้าร่วมเมื่อ {date}",
     "loadingLabel": "กำลังโหลดผู้เรียน"
+  },
+  "CourseOverview": {
+    "whatYouWillLearn": "สิ่งที่คุณจะได้เรียนรู้",
+    "seeAllOutcomes": "ดูผลการเรียนรู้ทั้งหมด",
+    "level": "ระดับ",
+    "studyTime": "เวลาเรียน",
+    "studyTimeHours": "~{hours} ชั่วโมง",
+    "studyTimeMinutes": "~{minutes} นาที",
+    "insideTheCourse": "ภายในหลักสูตร",
+    "viewFullCurriculum": "ดูหลักสูตรทั้งหมด",
+    "freePreviewLesson": "บทเรียนทดลองฟรี: {title}",
+    "tryFreeLesson": "ลองบทเรียนฟรี",
+    "sectionsLessons": "{sections} ส่วน · {lessons} บทเรียน",
+    "eyebrow": "AIGS · การเรียนออนไลน์",
+    "backToCourses": "← หลักสูตรทั้งหมด",
+    "about": "เกี่ยวกับหลักสูตรนี้",
+    "exploreCurriculum": "สำรวจหลักสูตร",
+    "startJourney": "เริ่มต้นการเรียนรู้ของคุณ",
+    "yourCourse": "หลักสูตรของคุณ",
+    "enrollNow": "ลงทะเบียนเลย",
+    "signInToEnroll": "เข้าสู่ระบบเพื่อลงทะเบียน",
+    "signInToStart": "เข้าสู่ระบบเพื่อเริ่มเรียน",
+    "startLearning": "เริ่มเรียน",
+    "openAsStaff": "เปิดในฐานะเจ้าหน้าที่",
+    "freePreviewArrow": "ทดลองฟรี →",
+    "activeEnrollment": "ลงทะเบียนแล้ว",
+    "staffAccess": "สิทธิ์เจ้าหน้าที่"
   }
 }

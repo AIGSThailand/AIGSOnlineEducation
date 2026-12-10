@@ -93,6 +93,25 @@ Decision:
 
 Consequences: Author workflow polish only; no Question Bank; flush/switch-guard APIs unchanged.
 
+## 2026-12-10 — Course overview layout pattern
+
+Status: Accepted (implemented in app)
+
+Context: Public course detail (`/courses/[courseId]` via `course-detail-page.tsx`) needs a reusable first-decision-surface pattern: learning outcomes, level, study time, curriculum teaser near the title, and a primary “Try a free lesson” CTA that deep-links the first public preview lesson when the user lacks access. Spec exemplar uses dummy “Beginner’s Guide to Ruby” content.
+
+Decision:
+
+1. Extend the existing brand hero as the decision surface; omit missing meta gracefully.
+2. When previews exist and the user lacks content access, primary CTA = “Try a free lesson” → first preview lesson URL; enroll/price secondary. Do not use `#curriculum` as that primary target.
+3. **On-hero CTA recipe (existing tokens only):** primary = `bg-white text-brand-700`; secondary = transparent/ghost with white border + white text. Aside Card keeps normal Button primary/outline. Hero focus = white/offset ring. No nested `a > button`.
+4. **Fold budget:** ≤3 outcomes in hero (+ “See all outcomes” if more); curriculum teaser collapsed behind “Inside the course”; CTA group immediately after meta + outcomes.
+5. Schema option A: `courses.level`, `learning_outcomes`, `study_time_minutes` (migration `20261210120000_course_overview_meta.sql`). Option B: sum lesson `estimated_duration_minutes` when course study time is unset. Option C: parse outcomes from description heading until column is filled.
+6. Minimal authoring fields on course details form; `CourseOverview` en/th/zh keys; lesson-only hero meta counts.
+
+Spec: [`specs/2026-12-10-course-overview-pattern.md`](./specs/2026-12-10-course-overview-pattern.md) · Prototype note: [`prototypes/2026-12-10-course-overview-ruby.md`](./prototypes/2026-12-10-course-overview-ruby.md)
+
+Consequences: Public course pages use the overview pattern; apply the migration before relying on new columns in hosted environments.
+
 ## Open proposals (not implemented)
 
 Status: Proposed

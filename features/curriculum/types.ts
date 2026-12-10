@@ -73,6 +73,9 @@ export interface CourseBuilderCourse {
   excerpt: string | null;
   /** Optional title used on certificates; falls back to title when null/empty. */
   certificateTitle: string | null;
+  level: string | null;
+  learningOutcomes: string[];
+  studyTimeMinutes: number | null;
   status: CourseStatus;
   progressionType: CourseProgressionType;
   accessType: CourseAccessType;

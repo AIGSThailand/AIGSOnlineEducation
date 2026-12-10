@@ -18,6 +18,17 @@ interface CourseDetailsFormProps {
   onRegisterFlush?: (handle: EditorFlushHandle | null) => void;
 }
 
+function outcomesToText(outcomes: string[]): string {
+  return outcomes.join("\n");
+}
+
+function textToOutcomes(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 export function CourseDetailsForm({
   course,
   onSaveStatusChange,
@@ -31,6 +42,13 @@ export function CourseDetailsForm({
   const [description, setDescription] = useState(course.description || "");
   const [excerpt, setExcerpt] = useState(course.excerpt || "");
   const [certificateTitle, setCertificateTitle] = useState(course.certificateTitle || "");
+  const [level, setLevel] = useState(course.level || "");
+  const [studyTimeMinutes, setStudyTimeMinutes] = useState(
+    course.studyTimeMinutes != null ? String(course.studyTimeMinutes) : ""
+  );
+  const [learningOutcomesText, setLearningOutcomesText] = useState(
+    outcomesToText(course.learningOutcomes || [])
+  );
   const [error, setError] = useState<string | null>(null);
 
   const titleRef = useRef(title);
@@ -38,11 +56,17 @@ export function CourseDetailsForm({
   const descriptionRef = useRef(description);
   const excerptRef = useRef(excerpt);
   const certificateTitleRef = useRef(certificateTitle);
+  const levelRef = useRef(level);
+  const studyTimeMinutesRef = useRef(studyTimeMinutes);
+  const learningOutcomesTextRef = useRef(learningOutcomesText);
   titleRef.current = title;
   slugRef.current = slug;
   descriptionRef.current = description;
   excerptRef.current = excerpt;
   certificateTitleRef.current = certificateTitle;
+  levelRef.current = level;
+  studyTimeMinutesRef.current = studyTimeMinutes;
+  learningOutcomesTextRef.current = learningOutcomesText;
 
   const resetFromCourse = useCallback(() => {
     setTitle(course.title);
@@ -50,6 +74,9 @@ export function CourseDetailsForm({
     setDescription(course.description || "");
     setExcerpt(course.excerpt || "");
     setCertificateTitle(course.certificateTitle || "");
+    setLevel(course.level || "");
+    setStudyTimeMinutes(course.studyTimeMinutes != null ? String(course.studyTimeMinutes) : "");
+    setLearningOutcomesText(outcomesToText(course.learningOutcomes || []));
     setError(null);
   }, [course]);
 
@@ -60,6 +87,19 @@ export function CourseDetailsForm({
   const handleSave = useCallback(async (): Promise<boolean> => {
     onSaveStatusChange("saving");
     setError(null);
+
+    const rawMinutes = studyTimeMinutesRef.current.trim();
+    let studyTimeMinutesValue: number | null = null;
+    if (rawMinutes !== "") {
+      const parsed = Number(rawMinutes);
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        setError("Study time must be a whole number of minutes (0 or greater), or left blank.");
+        onSaveStatusChange("error");
+        return false;
+      }
+      studyTimeMinutesValue = parsed;
+    }
+
     const result = await updateCourseAction({
       courseId: course.id,
       title: titleRef.current,
@@ -67,6 +107,9 @@ export function CourseDetailsForm({
       description: descriptionRef.current,
       excerpt: excerptRef.current,
       certificateTitle: certificateTitleRef.current,
+      level: levelRef.current,
+      studyTimeMinutes: studyTimeMinutesValue,
+      learningOutcomes: textToOutcomes(learningOutcomesTextRef.current),
     });
     if (result.success) {
       onSaveStatusChange("saved");
@@ -150,6 +193,50 @@ export function CourseDetailsForm({
               onSaveStatusChange("unsaved");
             }}
           />
+        </div>
+        <div>
+          <Label htmlFor="course-level">Level</Label>
+          <Input
+            id="course-level"
+            value={level}
+            onChange={(e) => {
+              setLevel(e.target.value);
+              onSaveStatusChange("unsaved");
+            }}
+            placeholder="e.g. Beginner"
+          />
+          <p className="mt-1 text-xs text-slate-500">Shown on the public course overview when set.</p>
+        </div>
+        <div>
+          <Label htmlFor="course-study-time">Study time (minutes)</Label>
+          <Input
+            id="course-study-time"
+            type="number"
+            min={0}
+            step={1}
+            value={studyTimeMinutes}
+            onChange={(e) => {
+              setStudyTimeMinutes(e.target.value);
+              onSaveStatusChange("unsaved");
+            }}
+            placeholder="Optional — leave blank to sum lesson durations"
+          />
+        </div>
+        <div>
+          <Label htmlFor="course-outcomes">Learning outcomes</Label>
+          <Textarea
+            id="course-outcomes"
+            value={learningOutcomesText}
+            rows={5}
+            onChange={(e) => {
+              setLearningOutcomesText(e.target.value);
+              onSaveStatusChange("unsaved");
+            }}
+            placeholder={"One outcome per line\nIdentify common treatments\nDescribe basic tests"}
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            One outcome per line. The public page shows up to three in the hero.
+          </p>
         </div>
         <div>
           <Label htmlFor="course-excerpt">Short description</Label>

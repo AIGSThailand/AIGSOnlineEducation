@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
-export function CourseContentsNav({ modules }: { modules: { id: string; title: string }[] }) {
+export function CourseContentsNav({
+  modules,
+  showOutcomes = false,
+}: {
+  modules: { id: string; title: string }[];
+  showOutcomes?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   return (
     <nav
@@ -25,6 +31,14 @@ export function CourseContentsNav({ modules }: { modules: { id: string; title: s
         <a href="#overview" className="block py-3 text-sm font-bold text-brand-700 hover:underline">
           Overview
         </a>
+        {showOutcomes ? (
+          <a
+            href="#outcomes"
+            className="block border-t border-[var(--border)] py-3 text-sm font-bold hover:underline"
+          >
+            Outcomes
+          </a>
+        ) : null}
         <a
           href="#curriculum"
           className="block border-t border-[var(--border)] py-3 text-sm font-bold hover:underline"

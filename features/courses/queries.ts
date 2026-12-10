@@ -48,6 +48,8 @@ export type CourseSyllabus = {
   quizCount: number;
   firstLessonId: string | null;
   structureSource: "course_sections" | "modules_fallback";
+  /** Positive and null durations from lessons (for study-time sum). */
+  lessonDurations: Array<number | null>;
 };
 
 export interface CourseListFilters {
@@ -343,6 +345,19 @@ export async function getCourseSyllabus(courseId: string, client?: Awaited<Retur
   const counts = countCurriculumItems(sections);
   const legacy = toLegacyStructure(sections);
 
+  const lessonIds = legacy.flatMap((section) => section.lessons.map((l) => l.id));
+  const durationById = new Map<string, number | null>();
+  if (lessonIds.length > 0) {
+    const { data: durationRows } = await supabase
+      .from("lessons")
+      .select("id, estimated_duration_minutes")
+      .in("id", lessonIds)
+      .returns<{ id: string; estimated_duration_minutes: number | null }[]>();
+    for (const row of durationRows || []) {
+      durationById.set(row.id, row.estimated_duration_minutes);
+    }
+  }
+
   const modules: ModuleWithLessons[] = legacy.map((section) => ({
     id: section.id,
     course_id: courseId,
@@ -355,16 +370,20 @@ export async function getCourseSyllabus(courseId: string, client?: Awaited<Retur
       title: lesson.title,
       slug: lesson.slug,
       sort_order: lesson.sortOrder,
+      estimated_duration_minutes: durationById.get(lesson.id) ?? null,
     })),
   }));
+
+  const flatLessons = modules.flatMap((m) => m.lessons);
 
   return {
     sections,
     modules,
     lessonCount: counts.lessons,
     quizCount: counts.quizzes,
-    firstLessonId: modules.flatMap((m) => m.lessons).map((l) => l.id)[0] ?? null,
+    firstLessonId: flatLessons.map((l) => l.id)[0] ?? null,
     structureSource,
+    lessonDurations: flatLessons.map((l) => l.estimated_duration_minutes ?? null),
   };
 }
 
@@ -521,6 +540,9 @@ export async function getCourseBuilderData(
     excerpt: course.excerpt,
     certificateTitle:
       (course as { certificate_title?: string | null }).certificate_title ?? null,
+    level: course.level ?? null,
+    learningOutcomes: course.learning_outcomes ?? [],
+    studyTimeMinutes: course.study_time_minutes ?? null,
     status: course.status,
     progressionType: course.progression_type,
     accessType: course.access_type ?? "enrollment_required",

@@ -129,6 +129,13 @@ export async function updateCourseAction(input: unknown): Promise<ActionResult> 
   if (fields.certificateTitle !== undefined) {
     updatePayload.certificate_title = fields.certificateTitle || null;
   }
+  if (fields.level !== undefined) updatePayload.level = fields.level || null;
+  if (fields.studyTimeMinutes !== undefined) {
+    updatePayload.study_time_minutes = fields.studyTimeMinutes;
+  }
+  if (fields.learningOutcomes !== undefined) {
+    updatePayload.learning_outcomes = fields.learningOutcomes;
+  }
   if (fields.thumbnailUrl !== undefined) updatePayload.thumbnail_url = fields.thumbnailUrl || null;
   if (fields.promotionalVideoUrl !== undefined) {
     updatePayload.promotional_video_url = fields.promotionalVideoUrl || null;
