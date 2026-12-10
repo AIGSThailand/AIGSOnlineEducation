@@ -33,6 +33,7 @@ export interface LessonSummary {
   title: string;
   slug: string;
   sort_order: number;
+  estimated_duration_minutes?: number | null;
   is_completed?: boolean;
 }
 

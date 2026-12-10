@@ -242,5 +242,32 @@
     "backToStudents": "学员",
     "joinedLabel": "加入于 {date}",
     "loadingLabel": "正在加载学员"
+  },
+  "CourseOverview": {
+    "whatYouWillLearn": "你将学到什么",
+    "seeAllOutcomes": "查看全部学习成果",
+    "level": "难度",
+    "studyTime": "学习时长",
+    "studyTimeHours": "约 {hours} 小时",
+    "studyTimeMinutes": "约 {minutes} 分钟",
+    "insideTheCourse": "课程内容概览",
+    "viewFullCurriculum": "查看完整课程大纲",
+    "freePreviewLesson": "免费试学：{title}",
+    "tryFreeLesson": "试学免费课时",
+    "sectionsLessons": "{sections} 个章节 · {lessons} 课时",
+    "eyebrow": "AIGS · 在线学习",
+    "backToCourses": "← 全部课程",
+    "about": "关于本课程",
+    "exploreCurriculum": "浏览课程大纲",
+    "startJourney": "开始你的学习之旅",
+    "yourCourse": "你的课程",
+    "enrollNow": "立即报名",
+    "signInToEnroll": "登录后报名",
+    "signInToStart": "登录后开始学习",
+    "startLearning": "开始学习",
+    "openAsStaff": "以员工身份打开",
+    "freePreviewArrow": "免费试学 →",
+    "activeEnrollment": "已报名",
+    "staffAccess": "员工访问"
   }
 }

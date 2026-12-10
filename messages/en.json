@@ -242,5 +242,32 @@
     "backToStudents": "Students",
     "joinedLabel": "Joined {date}",
     "loadingLabel": "Loading students"
+  },
+  "CourseOverview": {
+    "whatYouWillLearn": "What you’ll learn",
+    "seeAllOutcomes": "See all outcomes",
+    "level": "Level",
+    "studyTime": "Study time",
+    "studyTimeHours": "~{hours} hours",
+    "studyTimeMinutes": "~{minutes} minutes",
+    "insideTheCourse": "Inside the course",
+    "viewFullCurriculum": "View full curriculum",
+    "freePreviewLesson": "Free preview: {title}",
+    "tryFreeLesson": "Try a free lesson",
+    "sectionsLessons": "{sections} sections · {lessons} lessons",
+    "eyebrow": "AIGS · Online learning",
+    "backToCourses": "← All courses",
+    "about": "About this course",
+    "exploreCurriculum": "Explore the curriculum",
+    "startJourney": "Start your learning journey",
+    "yourCourse": "Your course",
+    "enrollNow": "Enroll Now",
+    "signInToEnroll": "Sign in to enroll",
+    "signInToStart": "Sign in to start learning",
+    "startLearning": "Start learning",
+    "openAsStaff": "Open as staff",
+    "freePreviewArrow": "Free preview →",
+    "activeEnrollment": "Active Enrollment",
+    "staffAccess": "Staff access"
   }
 }

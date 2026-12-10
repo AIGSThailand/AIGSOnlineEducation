@@ -18,6 +18,7 @@ Confirmed decisions, constraints, and lessons. No credentials, customer records,
 - Students admin shells (2026-12-10): `/admin/students` list/record header adopt same shells + `AdminStudents` i18n; `listStudentsForStaff` returns `{ rows, error? }`; no pagination; domain panels unchanged.
 - Course Builder switch guard sprint 1 (2026-12-10): never `setSelected` until leave allowed; `EditorFlushHandle` + Stay/Discard/Save-and-switch dialog; Discard clears lesson sessionStorage drafts. No layout redesign.
 - Course Builder author workflow sprint 2 (2026-12-10): publish issue badges on curriculum rows; breadcrumb + last-saved Preview copy; taller lesson Content; Questions-first quiz tabs; no Question Bank.
+- Course overview pattern (2026-12-10): public `/courses/[id]` hero fold (outcomes ≤3, level/study time, preview-primary CTA, collapsed teaser); columns `level` / `learning_outcomes` / `study_time_minutes`; `CourseOverview` i18n.
 
 ## Constraints
 

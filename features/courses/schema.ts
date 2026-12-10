@@ -22,6 +22,14 @@ export const updateCourseSchema = z.object({
   description: z.string().optional(),
   excerpt: z.string().trim().max(500).optional().or(z.literal("")),
   certificateTitle: z.string().trim().max(300).optional().or(z.literal("")),
+  level: z.string().trim().max(80).optional().or(z.literal("")),
+  studyTimeMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .nullable()
+    .optional(),
+  learningOutcomes: z.array(z.string().trim().min(1).max(500)).max(50).optional(),
   thumbnailUrl: optionalMediaUrlSchema,
   promotionalVideoUrl: optionalMediaUrlSchema,
   progressionType: z.enum(["linear", "free_form"]).optional(),
