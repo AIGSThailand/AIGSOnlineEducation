@@ -1,10 +1,10 @@
-import Link from "next/link";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { PublicLinkButton, publicButtonClassName } from "@/components/public/public-button";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/courses/permissions";
 import { getEarnedCertificateById } from "@/features/certificates/queries";
 import { CertificateDetailView } from "@/components/certificates/certificate-detail-view";
 import { RegenerateCertificateButton } from "@/components/certificates/regenerate-certificate-button";
-import { Button } from "@/components/ui/button";
 
 interface PageProps {
   params: { earnedId: string };
@@ -20,37 +20,39 @@ export default async function AdminEarnedCertificatePage({ params }: PageProps) 
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href="/admin/certificates" className="text-sm text-slate-500 hover:text-brand-700">
-            ← Certificates
-          </Link>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-            {item.templateTitle}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {studentName}
-            {item.studentEmail ? ` · ${item.studentEmail}` : ""} · {courseTitle} ·{" "}
-            {new Date(item.earnedAt).toLocaleDateString()}
-          </p>
-          <p className="mt-1 font-mono text-xs text-slate-400">{item.verificationCode}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {item.pdfUrl && (
-            <a href={item.pdfUrl} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="sm">
+      <PortalPageHeader
+        title={item.templateTitle}
+        backHref="/admin/certificates"
+        backLabel="Certificates"
+        description={
+          <>
+            <p>
+              {studentName}
+              {item.studentEmail ? ` · ${item.studentEmail}` : ""} · {courseTitle} ·{" "}
+              {new Date(item.earnedAt).toLocaleDateString()}
+            </p>
+            <p className="mt-1 font-mono text-xs text-slate-400">{item.verificationCode}</p>
+          </>
+        }
+        actions={
+          <>
+            {item.pdfUrl && (
+              <a
+                href={item.pdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={publicButtonClassName("secondary")}
+              >
                 Download PDF
-              </Button>
-            </a>
-          )}
-          <Link href={`/verify/${item.verificationCode}`}>
-            <Button variant="outline" size="sm">
+              </a>
+            )}
+            <PublicLinkButton href={`/verify/${item.verificationCode}`} variant="secondary">
               Public verify
-            </Button>
-          </Link>
-          <RegenerateCertificateButton earnedId={item.id} />
-        </div>
-      </div>
+            </PublicLinkButton>
+            <RegenerateCertificateButton earnedId={item.id} />
+          </>
+        }
+      />
 
       <CertificateDetailView
         pdfUrl={item.pdfUrl}

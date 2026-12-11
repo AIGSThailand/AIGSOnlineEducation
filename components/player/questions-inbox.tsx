@@ -1,6 +1,10 @@
 import { requireRole } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { LessonTools } from "./lesson-tools";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { AdminEmptyState } from "@/components/admin/empty-state";
 export async function QuestionsInbox() {
   await requireRole(["admin", "instructor"]);
   const db = await createClient();
@@ -25,13 +29,17 @@ export async function QuestionsInbox() {
     : { data: [] };
   const titles = new Map((lessons || []).map((row) => [row.id, row.title]));
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Lesson questions</h1>
-      <p className="text-sm">Private conversations with students in your courses.</p>
+    <div className="space-y-6">
+      <PortalPageHeader
+        title="Lesson questions"
+        description="Private conversations with students in your courses."
+      />
       {error ? (
-        <p role="alert">Questions are unavailable. Please try again later.</p>
+        <Alert variant="error">Questions are unavailable. Please try again later.</Alert>
       ) : !threads.length ? (
-        <p>No questions yet.</p>
+        <Card className="p-0">
+          <AdminEmptyState title="No questions yet." />
+        </Card>
       ) : (
         threads.map((row, index) => (
           <details

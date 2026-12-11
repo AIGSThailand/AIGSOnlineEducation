@@ -8,13 +8,15 @@ import type { UserRole } from "@/types/database.types";
  * Retrieves the currently authenticated user and their database profile.
  * Server-only helper.
  */
-export async function getCurrentUser(): Promise<AuthSessionUser | null> {
-  const supabase = await createClient();
-
+export async function getCurrentUser(
+  supabase?: Awaited<ReturnType<typeof createClient>>,
+  accessToken?: string
+): Promise<AuthSessionUser | null> {
+  supabase ??= await createClient();
   const {
     data: { user },
     error: userError,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getUser(accessToken);
 
   if (userError || !user) {
     return null;
@@ -68,13 +70,18 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<AuthSession
  * Verifies course access: enrollment, open access, instructor, admin, or group membership.
  */
 export async function canAccessCourse(courseId: string): Promise<boolean> {
-  const user = await getCurrentUser();
-  if (!user) return false;
+  const supabase = await createClient();
+  const user = await getCurrentUser(supabase);
+  return user ? canUserAccessCourse(supabase, user, courseId) : false;
+}
 
+export async function canUserAccessCourse(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: AuthSessionUser,
+  courseId: string
+): Promise<boolean> {
   const role = user.profile?.role;
   if (role === "admin") return true;
-
-  const supabase = await createClient();
 
   if (role === "instructor") {
     const { data } = await supabase

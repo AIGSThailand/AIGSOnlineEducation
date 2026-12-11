@@ -1,9 +1,6 @@
-import Link from "next/link";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { requireAdmin } from "@/features/courses/permissions";
-import {
-  getTranslationEditorData,
-  listEditableLocales,
-} from "@/features/i18n/queries";
+import { getTranslationEditorData, listEditableLocales } from "@/features/i18n/queries";
 import { TranslationEditor } from "@/components/i18n/translation-editor";
 import { isAppLocale, type AppLocale } from "@/i18n/routing";
 
@@ -15,25 +12,18 @@ export default async function AdminTranslationsPage({
   await requireAdmin();
 
   const requested = searchParams?.locale;
-  const locale: AppLocale =
-    requested && isAppLocale(requested) ? requested : "en";
+  const locale: AppLocale = requested && isAppLocale(requested) ? requested : "en";
   const locales = listEditableLocales();
   const data = await getTranslationEditorData(locale);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <p className="mb-2 text-sm">
-          <Link href="/admin/settings" className="font-medium text-brand-700 hover:underline">
-            ← Platform settings
-          </Link>
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Translations</h1>
-        <p className="text-sm text-slate-500">
-          Edit UI chrome strings for English, Thai, and Chinese. Admins only. Course lesson content
-          is not included.
-        </p>
-      </div>
+      <PortalPageHeader
+        title="Translations"
+        description="Edit UI chrome strings for English, Thai, and Chinese. Admins only. Course lesson content is not included."
+        backHref="/admin/settings"
+        backLabel="Platform settings"
+      />
 
       <TranslationEditor
         key={locale}

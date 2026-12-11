@@ -95,6 +95,33 @@
     "emptyCoursesHint": "สำรวจการระบุชนิดอัญมณี การจัดเกรด และการฝึกปฏิบัติทางอัญมณีวิทยา",
     "emptyDashboardHint": "ดูรายการหลักสูตรมืออาชีพของเราเพื่อเริ่มเรียนวันนี้"
   },
+  "PortalLists": {
+    "noMatchingCourses": "ไม่มีหลักสูตรที่ตรงกับตัวกรอง",
+    "noCourses": "ยังไม่มีหลักสูตร",
+    "clearFilters": "ล้างตัวกรอง",
+    "courseCount": "หลักสูตร ({count, number})"
+  },
+  "StudentSupport": {
+    "title": "ความช่วยเหลือ",
+    "description": "ส่งคำขอและติดตามคำตอบจากทีมช่วยเหลือ",
+    "newTicket": "คำขอใหม่",
+    "lessonContext": "บทเรียน: {path}",
+    "tickets": "คำขอของคุณ ({count, number})",
+    "empty": "คำขอความช่วยเหลือของคุณจะแสดงที่นี่",
+    "updated": "อัปเดต {date}",
+    "open": "เปิด",
+    "pending": "รอดำเนินการ",
+    "resolved": "แก้ไขแล้ว",
+    "closed": "ปิด",
+    "subject": "หัวข้อ",
+    "priority": "ระดับความเร่งด่วน",
+    "low": "ต่ำ",
+    "normal": "ปกติ",
+    "high": "สูง",
+    "message": "ข้อความ",
+    "submit": "ส่งคำขอ",
+    "submitting": "กำลังส่ง…"
+  },
   "LessonFeedback": {
     "share": "ส่งความคิดเห็น",
     "context": "ความคิดเห็นจะถูกส่งให้ทีมช่วยเหลือพร้อมชื่อหลักสูตรและบทเรียน",

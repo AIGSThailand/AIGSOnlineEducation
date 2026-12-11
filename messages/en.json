@@ -95,6 +95,33 @@
     "emptyCoursesHint": "Explore gemstone identification, grading, and gemological practice.",
     "emptyDashboardHint": "Browse our catalog of professional courses to begin learning today."
   },
+  "PortalLists": {
+    "noMatchingCourses": "No courses match these filters.",
+    "noCourses": "No courses yet",
+    "clearFilters": "Clear filters",
+    "courseCount": "Courses ({count, number})"
+  },
+  "StudentSupport": {
+    "title": "Support",
+    "description": "Open a ticket and track replies from the team.",
+    "newTicket": "New ticket",
+    "lessonContext": "Lesson: {path}",
+    "tickets": "Your tickets ({count, number})",
+    "empty": "Your support tickets will appear here.",
+    "updated": "Updated {date}",
+    "open": "Open",
+    "pending": "Pending",
+    "resolved": "Resolved",
+    "closed": "Closed",
+    "subject": "Subject",
+    "priority": "Priority",
+    "low": "Low",
+    "normal": "Normal",
+    "high": "High",
+    "message": "Message",
+    "submit": "Submit ticket",
+    "submitting": "Submitting…"
+  },
   "LessonFeedback": {
     "share": "Share feedback",
     "context": "Your feedback goes to support with the course and lesson attached.",

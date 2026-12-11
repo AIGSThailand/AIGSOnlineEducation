@@ -95,6 +95,33 @@
     "emptyCoursesHint": "探索宝石鉴定、分级与宝石学实践。",
     "emptyDashboardHint": "浏览我们的专业课程目录，立即开始学习。"
   },
+  "PortalLists": {
+    "noMatchingCourses": "没有符合筛选条件的课程。",
+    "noCourses": "暂无课程",
+    "clearFilters": "清除筛选",
+    "courseCount": "课程（{count, number}）"
+  },
+  "StudentSupport": {
+    "title": "支持",
+    "description": "提交工单并跟进支持团队的回复。",
+    "newTicket": "新建工单",
+    "lessonContext": "课节：{path}",
+    "tickets": "我的工单（{count, number}）",
+    "empty": "您的支持工单会显示在这里。",
+    "updated": "更新于 {date}",
+    "open": "待处理",
+    "pending": "处理中",
+    "resolved": "已解决",
+    "closed": "已关闭",
+    "subject": "主题",
+    "priority": "优先级",
+    "low": "低",
+    "normal": "普通",
+    "high": "高",
+    "message": "消息",
+    "submit": "提交工单",
+    "submitting": "正在提交…"
+  },
   "LessonFeedback": {
     "share": "分享反馈",
     "context": "反馈会与课程和课节信息一起发送给支持团队。",

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { requireAdmin } from "@/features/courses/permissions";
 import { mailosaurCaptureHint } from "@/features/email/mailosaur";
 import { getEmailAdminView } from "@/features/email/queries";
@@ -11,18 +11,12 @@ export default async function AdminEmailSettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <p className="text-sm text-slate-500">
-          <Link href="/admin/settings" className="hover:text-slate-800">
-            Platform settings
-          </Link>
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Email</h1>
-        <p className="text-sm text-slate-500">
-          Transactional SMTP and templates for this environment. Sign-in, invite, and password
-          reset mail stay on Supabase.
-        </p>
-      </div>
+      <PortalPageHeader
+        title="Email"
+        description="Transactional SMTP and templates for this environment. Sign-in, invite, and password reset mail stay on Supabase."
+        backHref="/admin/settings"
+        backLabel="Platform settings"
+      />
       <EmailSettingsPanel
         smtp={view.smtp}
         templates={view.templates}

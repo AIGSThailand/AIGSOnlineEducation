@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/courses/permissions";
 import {
@@ -22,13 +22,12 @@ export default async function AdminEditCertificatePage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <Link href="/admin/certificates" className="text-sm text-slate-500 hover:text-brand-700">
-          ← All certificates
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Edit template</h1>
-        <p className="text-sm text-slate-500">{template.title}</p>
-      </div>
+      <PortalPageHeader
+        title="Edit template"
+        description={template.title}
+        backHref="/admin/certificates"
+        backLabel="All certificates"
+      />
       <CertificateTemplateForm mode={{ kind: "edit", template }} />
       <CertificateCourseRulesEditor
         templateId={template.id}

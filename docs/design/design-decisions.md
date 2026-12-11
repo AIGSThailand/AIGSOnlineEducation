@@ -12,6 +12,37 @@ Decision:
 Consequences:
 ```
 
+## 2026-12-11 — Consistent layouts across all web pages
+
+**Status** — Proposed
+
+The 71 page routes share the same AIGS brand and controls. Each route uses a layout suited to its job. Course previews use the same visual pattern as their corresponding course or lesson.
+
+| Pages | Shared layout | Content order |
+| --- | --- | --- |
+| Public and enrollment · 8 | Public layout and section headers | Page or course title, primary action, supporting content. Use a card grid for the catalog and a readable column for help and contact. |
+| Authentication · 6 | Centered form | Title, brief instructions, labeled fields, submit action, recovery or sign-in link. The mobile app handoff uses the same visual hierarchy. |
+| Learning player · 2 | Course player | Outline on the left, lesson or quiz in the center, available study tools on the right at 1024 px and wider. Below 1024 px, the header opens the side panels. Progress and next-step actions stay with the main content. |
+| Student portal · 14 | Dashboard shell | Put the next learning action first on the dashboard. Use the same page header, list, detail, and form patterns for courses, orders, certificates, assignments, announcements, and support. |
+| Instructor portal · 10 | Dashboard shell | Put teaching tasks first. Use the same page header and table patterns for courses, students, questions, and grading. Use the detail pattern for student records and course editing. |
+| Admin portal · 31 | Dashboard shell | Put operational priorities first. Use the existing Orders and Students patterns for lists, records, and forms. |
+
+### Shared rules
+
+- **Color and typography.** Use the semantic colors in `app/globals.css`. AIGS red marks the primary action and active navigation. Status combines a text label with color or an icon. Use the display face for public and course titles, with the existing UI face for portal titles, controls, and body text. Use one visible H1. Start portal titles at 24 px, public and learning titles at 30–36 px, and lesson reading at 16–18 px.
+- **Spacing and width.** Use 16 px gutters on phones, 24 px on tablets, and 32 px in desktop portals. Keep 24 px between major portal sections. Constrain single-column forms to roughly 640–768 px and lesson prose to about 72 characters. Give media and tables the width their content needs.
+- **Page actions.** Place one primary page action next to the title or immediately below it on a narrow screen. Put form submission at the end of the form and student progression below lesson content. Give secondary actions outline or ghost styling. Reserve danger styling for destructive actions.
+- **Lists and tables.** Put search and filters between the heading and results. Use readable status labels, consistent row links, and a clear way to reset filters. Keep horizontal scrolling inside dense table containers.
+- **Detail pages and forms.** Show a back link, record title, and status near the top. Group fields by task. Use visible labels, field-level errors, and a pending state during submission. Show a confirmation or the saved result after success.
+- **Page states.** Use the same layout for loading, empty results, and errors. Provide a next action wherever recovery is possible. Give keyboard users visible focus, make modal focus return to the opener, and test labels and wrapping in English, Thai, and Chinese.
+
+### Implementation sequence
+
+1. Extend the existing `AdminPageHeader` pattern into a shared portal header. Start with Student Dashboard, My Learning, and Support, then adopt it in instructor and admin pages that still use custom headers.
+2. Extend the existing Orders table, filter bar, and state components to the remaining portal lists. Align record headers and forms with the same spacing and action hierarchy.
+3. Use `PublicLayout` and `SectionHeader` across public pages, and align authentication and certificate verification with the same tokens. Keep the three-column learning workspace as its own layout.
+4. Verify the route groups at 375, 768, 1024, and 1440 px. Check the player immediately below and at 1024 px, and test keyboard navigation, translated labels, empty results, and form errors on each shared pattern.
+
 ## 2026-12-10 — Establish UI/UX agent workflow docs
 
 Status: Accepted (process only)

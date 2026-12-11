@@ -1,12 +1,13 @@
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 export default function InstructorAssignmentsPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Assignments & Grading</h1>
-        <p className="text-sm text-slate-500">Review student submissions and post evaluations</p>
-      </div>
+      <PortalPageHeader
+        title="Assignments & Grading"
+        description="Review student submissions and post evaluations"
+      />
 
       <Card>
         <CardHeader>

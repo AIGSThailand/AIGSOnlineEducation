@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { AdminFilterBar } from "@/components/admin/filter-bar";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { PublicLinkButton } from "@/components/public/public-button";
 import { requireCourseBuilderAccess } from "@/features/courses/permissions";
 import { getCourseListForInstructor } from "@/features/courses/queries";
 import { CourseListTable } from "@/components/courses/builder/course-list-table";
@@ -31,19 +33,13 @@ export default async function InstructorCoursesPage({ searchParams }: Instructor
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Teaching Courses</h1>
-          <p className="text-sm text-slate-500">
-            Courses assigned to you for content management and grading
-          </p>
-        </div>
-        <Link href="/instructor/courses/new">
-          <Button>+ New Course</Button>
-        </Link>
-      </div>
+      <PortalPageHeader
+        title="My Teaching Courses"
+        description="Courses assigned to you for content management and grading"
+        actions={<PublicLinkButton href="/instructor/courses/new">+ New Course</PublicLinkButton>}
+      />
 
-      <form className="grid grid-cols-1 gap-4 rounded-sm border border-[var(--border)] bg-white p-4 md:grid-cols-3">
+      <AdminFilterBar className="lg:grid-cols-3">
         <div>
           <Label htmlFor="search">Search</Label>
           <Input
@@ -67,9 +63,13 @@ export default async function InstructorCoursesPage({ searchParams }: Instructor
             Apply filters
           </Button>
         </div>
-      </form>
+      </AdminFilterBar>
 
-      <CourseListTable courses={courses} portal="instructor" />
+      <CourseListTable
+        courses={courses}
+        portal="instructor"
+        hasFilters={Boolean(searchParams.q?.trim() || status !== "all")}
+      />
     </div>
   );
 }

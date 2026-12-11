@@ -1,5 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { formatDateTime } from "@/lib/utils";
 import type { EnrollmentProgressDetail } from "@/features/progress/staff-queries";
 
@@ -16,27 +17,26 @@ export function EnrollmentProgressDetailView({
 }) {
   return (
     <div className="space-y-6">
-      <div>
-        <Link href={backHref} className="text-sm text-slate-500 hover:text-slate-800">
-          {backLabel}
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{detail.studentName}</h1>
-        <p className="text-sm text-slate-500">{detail.email}</p>
-        {studentRecordHref ? (
-          <p className="mt-2">
-            <Link
-              href={studentRecordHref}
-              className="text-sm font-semibold text-brand-600 hover:text-brand-700"
-            >
-              Student record
-            </Link>
-            <span className="text-sm text-slate-500">
-              {" "}
-              — courses, quiz scores, and pass/fail history
-            </span>
-          </p>
-        ) : null}
-      </div>
+      <PortalPageHeader
+        title={detail.studentName}
+        description={detail.email}
+        backHref={backHref}
+        backLabel={backLabel}
+      />
+      {studentRecordHref ? (
+        <p className="mt-2">
+          <Link
+            href={studentRecordHref}
+            className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+          >
+            Student record
+          </Link>
+          <span className="text-sm text-slate-500">
+            {" "}
+            — courses, quiz scores, and pass/fail history
+          </span>
+        </p>
+      ) : null}
 
       <div className="rounded-sm border border-[var(--border)] bg-white p-4">
         <p className="font-medium text-slate-900">{detail.courseTitle}</p>
@@ -46,12 +46,15 @@ export function EnrollmentProgressDetailView({
             : `${detail.completed} of ${detail.total} steps · ${detail.percent}%`}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          Last activity: {detail.lastActivityAt ? formatDateTime(detail.lastActivityAt) : "No activity"}
+          Last activity:{" "}
+          {detail.lastActivityAt ? formatDateTime(detail.lastActivityAt) : "No activity"}
         </p>
       </div>
 
       {detail.sections.length === 0 ? (
-        <p className="text-sm text-slate-500">No lessons or quizzes are published in this course.</p>
+        <p className="text-sm text-slate-500">
+          No lessons or quizzes are published in this course.
+        </p>
       ) : (
         detail.sections.map((section) => (
           <section key={section.id} className="rounded-sm border border-[var(--border)] bg-white">
@@ -73,7 +76,9 @@ export function EnrollmentProgressDetailView({
                       {step.completed ? "Done" : "Not complete"}
                     </Badge>
                     {step.completedAt ? (
-                      <p className="mt-1 text-xs text-slate-500">{formatDateTime(step.completedAt)}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {formatDateTime(step.completedAt)}
+                      </p>
                     ) : null}
                   </div>
                 </li>

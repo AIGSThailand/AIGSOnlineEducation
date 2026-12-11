@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { canAccessCourse, getCurrentUser } from "@/lib/auth/permissions";
 import { canManageCourse } from "@/features/courses/permissions";
 import { getCoursePlayerData } from "@/features/player/queries";
 import { findStepByContent, lockedStepKeys } from "@/features/player/build-player";
 import { toggleStepCompleteSchema } from "./schema";
+import { saveStepCompletion } from "./save-step-completion";
 import type { ActionResult } from "@/features/curriculum/types";
 
 export async function toggleStepCompleteAction(
@@ -33,7 +33,9 @@ export async function toggleStepCompleteAction(
     return { success: false, error: "Course not found." };
   }
 
-  const step = findStepByContent(player.flatSteps, kind, contentId);
+  const step = stepId
+    ? player.flatSteps.find((item) => item.stepId === stepId && item.kind === kind && item.contentId === contentId)
+    : findStepByContent(player.flatSteps, kind, contentId);
   if (!step) {
     return { success: false, error: "This step is not in the course." };
   }
@@ -51,62 +53,5 @@ export async function toggleStepCompleteAction(
   }
 
   const supabase = await createClient();
-  const completedAt = completed ? new Date().toISOString() : null;
-  const resolvedStepId = stepId ?? step.stepId;
-
-  if (kind === "lesson") {
-    const { error } = await supabase.from("lesson_progress").upsert(
-      {
-        student_id: user.id,
-        course_id: courseId,
-        lesson_id: contentId,
-        completed,
-        completed_at: completedAt,
-      } as never,
-      { onConflict: "student_id,lesson_id" }
-    );
-    if (error) {
-      return { success: false, error: error.message };
-    }
-  }
-
-  if (resolvedStepId) {
-    const { error } = await supabase.from("step_progress").upsert(
-      {
-        student_id: user.id,
-        course_id: courseId,
-        course_step_id: resolvedStepId,
-        completed,
-        completed_at: completedAt,
-      } as never,
-      { onConflict: "student_id,course_step_id" }
-    );
-    if (error) {
-      return { success: false, error: error.message };
-    }
-  }
-
-  // Auto-issue certificates when the course is fully complete.
-  if (completed) {
-    try {
-      const completedKeys = new Set(player.completedKeys);
-      completedKeys.add(step.key);
-      const allDone =
-        player.flatSteps.length > 0 &&
-        player.flatSteps.every((s) => completedKeys.has(s.key));
-      if (allDone) {
-        const { issueCourseCertificatesForStudent } = await import(
-          "@/features/certificates/issue"
-        );
-        await issueCourseCertificatesForStudent(user.id, courseId);
-        revalidatePath("/student/certificates");
-        revalidatePath("/student/dashboard");
-      }
-    } catch (err) {
-      console.error("[toggleStepCompleteAction] certificate issue", err);
-    }
-  }
-
-  revalidatePath(`/courses/${courseId}`, "layout");
-  return { success: true, data: { completed } };
+  return saveStepCompletion(supabase, user.id, player, step, completed);
 }

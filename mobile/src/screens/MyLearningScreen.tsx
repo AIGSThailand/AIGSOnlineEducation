@@ -12,6 +12,8 @@ import { useFocusEffect } from "../lib/useFocusEffect";
 import { useAuth } from "../auth/AuthContext";
 import { fetchEnrolledCourses } from "../lib/enrollments";
 import type { EnrolledCourse } from "../types/learning";
+import { ScreenHeader } from "../ui/ScreenHeader";
+import { colors, radius, spacing } from "../ui/theme";
 
 type Props = {
   onOpenCourse: (courseId: string) => void;
@@ -48,17 +50,27 @@ export function MyLearningScreen({ onOpenCourse }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.title}>My Learning</Text>
-          {user?.email ? <Text style={styles.email}>{user.email}</Text> : null}
-        </View>
-        <Pressable onPress={() => void signOut()}>
-          <Text style={styles.link}>Sign out</Text>
-        </Pressable>
+        <ScreenHeader
+          title="My Learning"
+          description={user?.email}
+          action={
+            <Pressable
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}
+              onPress={() => void signOut()}
+            >
+              <Text style={styles.actionText}>Sign out</Text>
+            </Pressable>
+          }
+        />
       </View>
 
       {loading ? (
-        <ActivityIndicator style={styles.center} color="#0f3d2e" />
+        <ActivityIndicator
+          style={styles.center}
+          color={colors.primary}
+          accessibilityLabel="Loading courses"
+        />
       ) : (
         <FlatList
           data={courses}
@@ -67,6 +79,8 @@ export function MyLearningScreen({ onOpenCourse }: Props) {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
               onRefresh={() => {
                 setRefreshing(true);
                 void load();
@@ -74,15 +88,44 @@ export function MyLearningScreen({ onOpenCourse }: Props) {
             />
           }
           ListHeaderComponent={
-            error ? <Text style={styles.error}>{error}</Text> : undefined
+            error ? (
+              <View style={styles.card}>
+                <Text accessibilityRole="alert" style={styles.error}>
+                  {error}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.retry, pressed && styles.retryPressed]}
+                  onPress={() => {
+                    setLoading(true);
+                    void load();
+                  }}
+                >
+                  <Text style={styles.retryText}>Try again</Text>
+                </Pressable>
+              </View>
+            ) : undefined
           }
           ListEmptyComponent={
-            <Text style={styles.empty}>
-              No enrolled courses yet. Enroll on the web catalog, then pull to refresh.
-            </Text>
+            error ? undefined : (
+              <View style={styles.card}>
+                <Text accessibilityRole="header" style={styles.cardTitle}>
+                  No enrolled courses yet
+                </Text>
+                <Text style={styles.empty}>
+                  Enroll through the web catalog, then pull to refresh.
+                </Text>
+              </View>
+            )
           }
           renderItem={({ item }) => (
-            <Pressable style={styles.card} onPress={() => onOpenCourse(item.id)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${item.resumeLabel ?? "Open course"}, ${item.title}`}
+              accessibilityHint="Opens the course outline"
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+              onPress={() => onOpenCourse(item.id)}
+            >
               <Text style={styles.cardTitle}>{item.title}</Text>
               <Text style={styles.cardMeta}>{item.resumeLabel ?? "Open course"}</Text>
             </Pressable>
@@ -94,29 +137,42 @@ export function MyLearningScreen({ onOpenCourse }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f7f8fa", paddingTop: 56 },
-  header: {
-    paddingHorizontal: 20,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 8,
-  },
-  headerText: { flex: 1, paddingRight: 12 },
-  title: { fontSize: 24, fontWeight: "800" },
-  email: { marginTop: 4, fontSize: 13, color: "#5b6472" },
-  link: { color: "#0f3d2e", fontWeight: "600", marginTop: 4 },
-  center: { marginTop: 40 },
-  list: { paddingHorizontal: 20, paddingBottom: 40, flexGrow: 1 },
-  error: { color: "#b91c1c", marginBottom: 12, fontSize: 14 },
-  empty: { marginTop: 24, fontSize: 14, color: "#5b6472", lineHeight: 20 },
-  card: {
-    backgroundColor: "#fff",
+  container: { flex: 1, backgroundColor: colors.background, paddingTop: 56 },
+  header: { paddingHorizontal: spacing.lg },
+  secondaryAction: {
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.control,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
-    padding: 16,
-    marginBottom: 12,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  cardTitle: { fontSize: 16, fontWeight: "700", marginBottom: 6 },
-  cardMeta: { fontSize: 13, color: "#5b6472" },
+  actionText: { color: colors.primary, fontSize: 14, fontWeight: "600" },
+  pressed: { backgroundColor: colors.surfaceMuted },
+  retry: {
+    alignSelf: "flex-start",
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    borderRadius: radius.control,
+    backgroundColor: colors.primary,
+  },
+  retryPressed: { backgroundColor: colors.primaryPressed },
+  retryText: { color: colors.card, fontSize: 14, fontWeight: "700" },
+  center: { marginTop: spacing.xxl },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
+  error: { color: colors.error, fontSize: 14, lineHeight: 20 },
+  empty: { fontSize: 14, color: colors.textSecondary, lineHeight: 20 },
+  card: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.card,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  cardTitle: { fontSize: 16, fontWeight: "700", color: colors.text, marginBottom: spacing.sm },
+  cardMeta: { fontSize: 14, fontWeight: "600", color: colors.primary },
 });

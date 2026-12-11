@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { createSupportTicketAction } from "@/features/support/actions";
 import { cn } from "@/lib/utils";
 import type { SupportTicketPriority } from "@/types/database.types";
@@ -20,6 +22,7 @@ export function CreateTicketForm({
   initialBody?: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("StudentSupport");
   const [isPending, startTransition] = useTransition();
   const [subject, setSubject] = useState(initialSubject);
   const [body, setBody] = useState(initialBody);
@@ -48,51 +51,52 @@ export function CreateTicketForm({
       )}
     >
       <div>
-        <Label htmlFor="ticket-subject">Subject</Label>
+        <Label htmlFor="ticket-subject">{t("subject")}</Label>
         <Input
           id="ticket-subject"
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           required
-          placeholder="I need help with…"
+          minLength={3}
+          maxLength={200}
         />
       </div>
       <div>
-        <Label htmlFor="ticket-priority">Priority</Label>
+        <Label htmlFor="ticket-priority">{t("priority")}</Label>
         <Select
           id="ticket-priority"
           value={priority}
           onChange={(e) => setPriority(e.target.value as SupportTicketPriority)}
         >
-          <option value="low">Low</option>
-          <option value="normal">Normal</option>
-          <option value="high">High</option>
+          <option value="low">{t("low")}</option>
+          <option value="normal">{t("normal")}</option>
+          <option value="high">{t("high")}</option>
         </Select>
       </div>
       <div>
-        <Label htmlFor="ticket-body">Message</Label>
-        <textarea
+        <Label htmlFor="ticket-body">{t("message")}</Label>
+        <Textarea
           id="ticket-body"
           value={body}
           onChange={(e) => setBody(e.target.value)}
           required
           rows={5}
-          className={cn(
-            "mt-1 w-full border px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500",
-            plain
-              ? "rounded-sm border-[var(--border-strong)] shadow-none"
-              : "rounded-sm border-[var(--border-strong)] shadow-none"
-          )}
-          placeholder="Describe your issue…"
+          minLength={5}
+          maxLength={10000}
+          className="mt-1"
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
       <Button
         type="submit"
-        disabled={isPending}
+        isLoading={isPending}
         className={plain ? "rounded-sm font-bold shadow-none" : undefined}
       >
-        {isPending ? "Submitting…" : "Submit ticket"}
+        {isPending ? t("submitting") : t("submit")}
       </Button>
     </form>
   );

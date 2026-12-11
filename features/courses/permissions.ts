@@ -5,12 +5,19 @@ import type { AuthSessionUser } from "@/types/auth.types";
 import type { BuilderPortal } from "./types";
 
 export async function canManageCourse(courseId: string): Promise<boolean> {
-  const user = await getCurrentUser();
-  if (!user) return false;
+  const supabase = await createClient();
+  const user = await getCurrentUser(supabase);
+  return user ? canUserManageCourse(supabase, user, courseId) : false;
+}
+
+export async function canUserManageCourse(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: AuthSessionUser,
+  courseId: string
+): Promise<boolean> {
   if (user.profile?.role === "admin") return true;
 
   if (user.profile?.role === "instructor") {
-    const supabase = await createClient();
     const { data } = await supabase
       .from("course_instructors")
       .select("course_id")

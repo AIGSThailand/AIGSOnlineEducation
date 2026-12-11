@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/features/courses/permissions";
 import { getAnnouncementById } from "@/features/announcements/queries";
@@ -15,13 +15,12 @@ export default async function AdminEditAnnouncementPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link href="/admin/announcements" className="text-sm text-slate-500 hover:text-brand-700">
-          ← All announcements
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">Edit announcement</h1>
-        <p className="text-sm text-slate-500">{item.title}</p>
-      </div>
+      <PortalPageHeader
+        title="Edit announcement"
+        description={item.title}
+        backHref="/admin/announcements"
+        backLabel="All announcements"
+      />
       <AnnouncementForm mode={{ kind: "edit", announcement: item }} />
     </div>
   );
