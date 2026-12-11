@@ -49,23 +49,22 @@ Copy `.env.example` → `.env` and set:
 
 - `EXPO_PUBLIC_SUPABASE_URL` = web `NEXT_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY` = web `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `EXPO_PUBLIC_API_URL` = Next.js website reachable from the device. Use the same environment as Supabase.
+
+My Learning opens the native course outline. Lessons display their text and play supported direct HTTPS MP4 and HLS video in the app. Marking a manual lesson complete saves progress to the same account the website uses. Quizzes, embedded videos, full lesson formatting, and lessons with automatic completion requirements are available through the web player, which prompts for browser sign-in if needed.
 
 Restart Expo after changing `.env` (`npx expo start -c`).
 
 ## Google sign-in (Supabase)
 
-Mobile Google auth uses an **HTTP bridge** on the Next.js app (`/auth/mobile`) so Android does not dump you onto the website Site URL.
+Expo Go supports email/password testing. To test Google sign-in, install a native AIGS build, which registers the app's `aigs` URL scheme.
 
-1. Run the web app on your LAN (`npm run dev`) — phone must reach it.
-2. Set `EXPO_PUBLIC_API_URL` to that LAN URL (e.g. `http://192.168.3.117:3000`), **not** `localhost`.
-3. Google Cloud → OAuth **Web** client → Client ID/Secret → Supabase Auth → Providers → Google.
-4. Supabase → **Auth → URL Configuration → Redirect URLs** — add **both**:
-   - `http://192.168.3.117:3000/auth/mobile`
-   - `http://192.168.3.117:3000/auth/mobile**`  
-   (Supabase appends `?code=…&state=…`; a single exact URL with `return=` is easy to get wrong.)
-5. Google Cloud authorized redirect: `https://<project-ref>.supabase.co/auth/v1/callback`
+1. In the Supabase project configured in `mobile/.env`, add `aigs://auth/callback` under **Authentication → URL Configuration → Redirect URLs**.
+2. In Google Cloud, keep the Supabase callback `https://<project-ref>.supabase.co/auth/v1/callback` as the Google OAuth client's authorized redirect URI.
+3. From `mobile/`, run `npx expo run:android --device` with Android Studio and a connected phone or emulator. For iOS, use `npx expo run:ios --device` on a Mac with Xcode.
+4. Open the installed AIGS Student app and select **Continue with Google**. After you choose an account, the browser should return to the app and show **My Learning**.
 
-New Google users get a `profiles` row as **student** via `handle_new_user`.
+For the Expo web target, add its own origin and path to the same Supabase redirect allow-list. For API calls from a physical phone, keep `EXPO_PUBLIC_API_URL` set to a website URL the phone can reach.
 
 ## Folder layout
 
@@ -79,4 +78,4 @@ src/
 
 ## Backend dependency
 
-This app needs a small authenticated **JSON API** (or BFF) for player, progress, and quizzes. Web Server Actions are not used from mobile. See the main repo `app/api/` for existing media/checkout routes; learning endpoints still need to be added.
+The app uses the website's authenticated JSON endpoints under `app/api/mobile/` for the outline, lesson content, and manual lesson completion. Set `EXPO_PUBLIC_API_URL` to the matching website deployment.

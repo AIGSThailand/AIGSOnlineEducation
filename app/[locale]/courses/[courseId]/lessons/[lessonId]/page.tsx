@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, canAccessCourse } from "@/lib/auth/permissions";
 import { getPublicLessonPreview } from "@/features/lessons/preview";
@@ -22,7 +24,7 @@ type LessonRow = Database["public"]["Tables"]["lessons"]["Row"] & {
 };
 
 interface LessonPageProps {
-  searchParams?: { audience?: string };
+  searchParams?: { audience?: string; from?: string };
   params: {
     courseId: string;
     lessonId: string;
@@ -32,6 +34,10 @@ interface LessonPageProps {
 export default async function LessonPage({ params, searchParams }: LessonPageProps) {
   const { courseId, lessonId } = params;
   const user = await getCurrentUser();
+  if (!user && searchParams?.from === "app") {
+    const destination = `/courses/${courseId}/lessons/${lessonId}`;
+    redirect({ href: `/login?redirect=${encodeURIComponent(destination)}`, locale: await getLocale() });
+  }
   const visitorReview = searchParams?.audience === "visitor" && (await canManageCourse(courseId));
 
   const hasAccess = await canAccessCourse(courseId);

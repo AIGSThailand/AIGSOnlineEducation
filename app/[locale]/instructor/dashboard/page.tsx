@@ -1,3 +1,5 @@
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { PublicLinkButton } from "@/components/public/public-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/permissions";
 import { listActiveAnnouncements } from "@/features/announcements/queries";
@@ -5,7 +7,7 @@ import { AnnouncementsFeed } from "@/components/announcements/announcements-feed
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { BookOpen, Users, CheckCircle, FileText } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 
 export default async function InstructorDashboardPage() {
@@ -49,17 +51,11 @@ export default async function InstructorDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Instructor Dashboard</h1>
-          <p className="text-sm text-slate-500">
-            Manage your teaching materials, student progress, and assignments
-          </p>
-        </div>
-        <Link href="/instructor/courses">
-          <Button>My Courses</Button>
-        </Link>
-      </div>
+      <PortalPageHeader
+        title="Instructor Dashboard"
+        description="Manage your teaching materials, student progress, and assignments"
+        actions={<PublicLinkButton href="/instructor/courses">My Courses</PublicLinkButton>}
+      />
 
       <AnnouncementsFeed
         items={announcements}

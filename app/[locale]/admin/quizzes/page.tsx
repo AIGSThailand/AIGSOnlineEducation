@@ -1,3 +1,5 @@
+import { AdminFilterBar } from "@/components/admin/filter-bar";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { requireAdmin } from "@/features/courses/permissions";
 import { listAdminCurriculumCourses, listAdminQuizzes } from "@/features/curriculum/admin-index";
 import { CurriculumIndexList } from "@/components/admin/curriculum-index-list";
@@ -16,13 +18,11 @@ export default async function AdminQuizzesPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Quizzes</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Every quiz placed in a course. Open one to edit questions in the course builder.
-        </p>
-      </div>
-      <form action="/admin/quizzes" method="get" className="flex flex-wrap items-end gap-3">
+      <PortalPageHeader
+        title="Quizzes"
+        description="Every quiz placed in a course. Open one to edit questions in the course builder."
+      />
+      <AdminFilterBar className="flex flex-wrap items-end">
         <div className="w-full sm:w-80">
           <label
             htmlFor="quiz-course-filter"
@@ -40,7 +40,7 @@ export default async function AdminQuizzesPage({
           </Select>
         </div>
         <Button type="submit">Filter</Button>
-      </form>
+      </AdminFilterBar>
       <CurriculumIndexList
         title="Quizzes"
         rows={rows}

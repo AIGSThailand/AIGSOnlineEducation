@@ -1,11 +1,13 @@
-import Link from "next/link";
+import { AdminDataTable } from "@/components/admin/data-table";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { PublicLinkButton } from "@/components/public/public-button";
+import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/features/courses/permissions";
 import {
   listCertificateTemplates,
   listEarnedCertificatesForAdmin,
 } from "@/features/certificates/queries";
 import { RegenerateCertificateButton } from "@/components/certificates/regenerate-certificate-button";
-import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -18,64 +20,51 @@ export default async function AdminCertificatesPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Certificates</h1>
-          <p className="text-sm text-slate-500">
-            Templates, course rules, and recently earned credentials
-          </p>
-        </div>
-        <Link href="/admin/certificates/new">
-          <Button>+ New template</Button>
-        </Link>
-      </div>
+      <PortalPageHeader
+        title="Certificates"
+        description="Templates, course rules, and recently earned credentials"
+        actions={<PublicLinkButton href="/admin/certificates/new">+ New template</PublicLinkButton>}
+      />
 
-      <Card className="overflow-hidden p-0">
-        <CardHeader className="border-b border-slate-100 p-4">
-          <CardTitle>Templates ({templates.length})</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-700">
-              <thead className="border-b border-[var(--border)] bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-                <tr>
-                  <th className="px-6 py-3">Title</th>
-                  <th className="px-6 py-3">Slug</th>
-                  <th className="px-6 py-3">Course rules</th>
-                  <th className="px-6 py-3" />
+      <AdminDataTable title={<>Templates ({templates.length})</>}>
+        <table className="w-full text-left text-sm text-slate-700">
+          <thead className="border-b border-[var(--border)] bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th className="px-6 py-3">Title</th>
+              <th className="px-6 py-3">Slug</th>
+              <th className="px-6 py-3">Course rules</th>
+              <th className="px-6 py-3" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {templates.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
+                  No templates yet. Create one and attach a course rule.
+                </td>
+              </tr>
+            ) : (
+              templates.map((t) => (
+                <tr key={t.id} className="hover:bg-slate-50/50">
+                  <td className="px-6 py-4 font-semibold text-slate-900">{t.title}</td>
+                  <td className="px-6 py-4 font-mono text-xs text-slate-500">{t.slug}</td>
+                  <td className="px-6 py-4">
+                    <Badge>{t.ruleCount}</Badge>
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <Link
+                      href={`/admin/certificates/${t.id}`}
+                      className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+                    >
+                      Edit
+                    </Link>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {templates.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                      No templates yet. Create one and attach a course rule.
-                    </td>
-                  </tr>
-                ) : (
-                  templates.map((t) => (
-                    <tr key={t.id} className="hover:bg-slate-50/50">
-                      <td className="px-6 py-4 font-semibold text-slate-900">{t.title}</td>
-                      <td className="px-6 py-4 font-mono text-xs text-slate-500">{t.slug}</td>
-                      <td className="px-6 py-4">
-                        <Badge>{t.ruleCount}</Badge>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <Link
-                          href={`/admin/certificates/${t.id}`}
-                          className="text-sm font-semibold text-brand-600 hover:text-brand-700"
-                        >
-                          Edit
-                        </Link>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+              ))
+            )}
+          </tbody>
+        </table>
+      </AdminDataTable>
 
       <Card className="overflow-hidden p-0">
         <CardHeader className="border-b border-slate-100 p-4">

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireAuth, canAccessCourse } from "@/lib/auth/permissions";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
+import { getCurrentUser, requireAuth, canAccessCourse } from "@/lib/auth/permissions";
 import { canManageCourse } from "@/features/courses/permissions";
 import { getCoursePlayerData } from "@/features/player/queries";
 import {
@@ -21,12 +23,19 @@ interface QuizPageProps {
   };
   searchParams?: {
     step?: string;
+    from?: string;
   };
 }
 
 export default async function CourseQuizPage({ params, searchParams }: QuizPageProps) {
   const { courseId, quizId } = params;
-  const user = await requireAuth();
+  const mobileUser = searchParams?.from === "app" ? await getCurrentUser() : null;
+  if (searchParams?.from === "app" && !mobileUser) {
+    const destination = `/courses/${courseId}/quizzes/${quizId}` +
+      (searchParams.step ? `?step=${encodeURIComponent(searchParams.step)}` : "");
+    redirect({ href: `/login?redirect=${encodeURIComponent(destination)}`, locale: await getLocale() });
+  }
+  const user = mobileUser ?? await requireAuth();
 
   const hasAccess = await canAccessCourse(courseId);
   if (!hasAccess) {

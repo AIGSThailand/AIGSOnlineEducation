@@ -8,13 +8,15 @@ import { getCourseResumeCta } from "@/features/player/resume";
 import { AnnouncementsFeed } from "@/components/announcements/announcements-feed";
 import { UnpaidOrdersCallout } from "@/components/orders/unpaid-orders-callout";
 import { StatCard } from "@/components/dashboard/stat-card";
-import { Card, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { ResumeLearning } from "@/components/dashboard/resume-learning";
 import { CourseCard } from "@/components/courses/course-card";
 import { BookOpen, CheckCircle, Award } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
+import { PublicLinkButton } from "@/components/public/public-button";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { Alert } from "@/components/ui/alert";
 import type { CourseWithInstructors } from "@/types/lms.types";
 
 interface StudentDashboardPageProps {
@@ -116,7 +118,7 @@ export default async function StudentDashboardPage({
               return [course.id, cta] as const;
             })
           )
-        ).filter((entry): entry is readonly [string, NonNullable<typeof entry[1]>] => !!entry[1])
+        ).filter((entry): entry is readonly [string, NonNullable<(typeof entry)[1]>] => !!entry[1])
       : []
   );
 
@@ -160,40 +162,40 @@ export default async function StudentDashboardPage({
     highestIncomplete?.id ||
     activeCourses.find((c) => courseResumeById.has(c.id))?.id ||
     activeCourses[0]?.id;
+  const resumeCourse = activeCourses.find((course) => course.id === resumeCourseId);
+  const resume = resumeCourse && courseResumeById.get(resumeCourse.id);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand-700">
-            {t("learningSpace")}
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{t("dashboardTitle")}</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            {t("dashboardSubtitle")}
-          </p>
-        </div>
-        <Link href="/courses">
-          <Button variant="outline">{tPublic("browseCatalog")}</Button>
-        </Link>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-6">
+      <PortalPageHeader
+        title={t("dashboardTitle")}
+        description={t("dashboardSubtitle")}
+        actions={
+          activeCourses.length > 0 ? (
+            <PublicLinkButton href="/courses" variant="secondary">
+              {tPublic("browseCatalog")}
+            </PublicLinkButton>
+          ) : null
+        }
+      />
 
       {checkoutMessage ? (
-        <div
-          className={
-            checkoutMessage.tone === "success"
-              ? "rounded-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-              : "rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-          }
-          role="status"
-        >
+        <Alert variant={checkoutMessage.tone === "success" ? "success" : "warning"} role="status">
           {checkoutMessage.text}
-        </div>
+        </Alert>
       ) : null}
 
+      {resumeCourse && resume ? (
+        <ResumeLearning courseTitle={resumeCourse.title} resume={resume} />
+      ) : null}
+      {activeCourses.length === 0 ? (
+        <Card className="py-10 text-center">
+          <h2 className="mb-2 text-lg font-semibold">{t("noActiveEnrollments")}</h2>
+          <p className="mb-4 text-sm text-[var(--text-secondary)]">{t("emptyDashboardHint")}</p>
+          <PublicLinkButton href="/courses">{t("browseAllCourses")}</PublicLinkButton>
+        </Card>
+      ) : null}
       <UnpaidOrdersCallout orders={unpaidOrders} />
-
-      {resumeCourseId && user && <ResumeLearning courseId={resumeCourseId} studentId={user.id} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
@@ -216,18 +218,18 @@ export default async function StudentDashboardPage({
         />
       </div>
 
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-slate-900">{t("yourCourses")}</h2>
-          <Link
-            href="/student/courses"
-            className="text-sm font-semibold text-brand-600 hover:text-brand-500"
-          >
-            {t("viewAllCourses")}
-          </Link>
-        </div>
+      {activeCourses.length > 0 ? (
+        <section>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">{t("yourCourses")}</h2>
+            <Link
+              href="/student/courses"
+              className="text-sm font-semibold text-brand-600 hover:text-brand-500"
+            >
+              {t("viewAllCourses")}
+            </Link>
+          </div>
 
-        {activeCourses.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {activeCourses.map((course) => {
               const resume = courseResumeById.get(course.id);
@@ -237,24 +239,24 @@ export default async function StudentDashboardPage({
                   course={course}
                   isEnrolled
                   continueHref={resume?.href}
-                  continueLabel={resume?.label}
+                  continueLabel={
+                    resume
+                      ? t(
+                          resume.finished
+                            ? "reviewCourse"
+                            : resume.completed
+                              ? "continueLearning"
+                              : "startLearning"
+                        )
+                      : undefined
+                  }
                   progressPercent={resume?.percent}
                 />
               );
             })}
           </div>
-        ) : (
-          <Card className="py-10 text-center">
-            <CardTitle className="mb-2">{t("noActiveEnrollments")}</CardTitle>
-            <p className="mb-6 text-sm text-slate-500">
-              {t("emptyDashboardHint")}
-            </p>
-            <Link href="/courses">
-              <Button>{t("browseAllCourses")}</Button>
-            </Link>
-          </Card>
-        )}
-      </div>
+        </section>
+      ) : null}
       <AnnouncementsFeed
         items={announcements}
         listHref="/student/announcements"

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Eye, Menu, PanelRight, Save } from "lucide-react";
@@ -48,7 +48,7 @@ export function BuilderHeader({
   const statusText = saveStatusLabel[saveStatus];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-white">
+    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
         <nav
           aria-label="Builder breadcrumb"
@@ -75,7 +75,7 @@ export function BuilderHeader({
             <Menu className="h-5 w-5" />
           </button>
 
-          <h1 className="truncate font-semibold text-slate-900 sm:text-base">
+          <h1 className="min-w-0 truncate font-bold text-[var(--text-primary)] sm:text-base">
             {course.title}
           </h1>
 
@@ -139,8 +139,8 @@ export function BuilderHeader({
                 Visitor / before enrollment
               </Link>
               <p className="text-xs text-slate-500">
-                Preview uses the last saved content. Unsaved edits are not shown. Student
-                progress should be verified with a test student account.
+                Preview uses the last saved content. Unsaved edits are not shown. Student progress
+                should be verified with a test student account.
               </p>
             </div>
           </details>

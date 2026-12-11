@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/features/courses/permissions";
 import { getPlatformSettings } from "@/features/settings/queries";
 import { PlatformSettingsForm } from "@/components/settings/platform-settings-form";
@@ -9,12 +10,10 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Platform settings</h1>
-        <p className="text-sm text-slate-500">
-          Site identity, support contact, and maintenance controls
-        </p>
-      </div>
+      <PortalPageHeader
+        title="Platform settings"
+        description="Site identity, support contact, and maintenance controls"
+      />
       <PlatformSettingsForm settings={settings} />
       <div className="space-y-2 text-sm text-slate-600">
         <p>

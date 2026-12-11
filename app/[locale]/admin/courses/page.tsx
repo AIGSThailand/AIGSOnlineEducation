@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { AdminFilterBar } from "@/components/admin/filter-bar";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { PublicLinkButton } from "@/components/public/public-button";
 import { requireCourseBuilderAccess } from "@/features/courses/permissions";
 import { getCourseListForAdmin, getInstructorOptions } from "@/features/courses/queries";
 import { CourseListTable } from "@/components/courses/builder/course-list-table";
@@ -36,21 +38,13 @@ export default async function AdminCoursesPage({ searchParams }: AdminCoursesPag
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Course Administration
-          </h1>
-          <p className="text-sm text-slate-500">
-            Create, publish, and manage all courses across the platform
-          </p>
-        </div>
-        <Link href="/admin/courses/new">
-          <Button>+ New Course</Button>
-        </Link>
-      </div>
+      <PortalPageHeader
+        title="Course Administration"
+        description="Create, publish, and manage all courses across the platform"
+        actions={<PublicLinkButton href="/admin/courses/new">+ New Course</PublicLinkButton>}
+      />
 
-      <form className="grid grid-cols-1 gap-4 rounded-sm border border-[var(--border)] bg-white p-4 md:grid-cols-4">
+      <AdminFilterBar className="lg:grid-cols-4">
         <div>
           <Label htmlFor="search">Search</Label>
           <Input
@@ -85,9 +79,14 @@ export default async function AdminCoursesPage({ searchParams }: AdminCoursesPag
             Apply filters
           </Button>
         </div>
-      </form>
+      </AdminFilterBar>
 
-      <CourseListTable courses={courses} portal="admin" showInstructorColumn />
+      <CourseListTable
+        courses={courses}
+        portal="admin"
+        showInstructorColumn
+        hasFilters={Boolean(searchParams.q?.trim() || searchParams.instructor || status !== "all")}
+      />
     </div>
   );
 }

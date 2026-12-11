@@ -19,6 +19,7 @@ export function AdminFilterPills({ items, className }: AdminFilterPillsProps) {
         <Link
           key={item.href + item.label}
           href={item.href}
+          aria-current={item.active ? "page" : undefined}
           className={cn(
             "rounded-sm px-3 py-1.5 text-sm font-medium capitalize",
             item.active

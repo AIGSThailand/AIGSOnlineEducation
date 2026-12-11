@@ -1,16 +1,17 @@
-import Link from "next/link";
+import { AdminFilterBar } from "@/components/admin/filter-bar";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
+import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/features/courses/permissions";
 import { getCurrentUser } from "@/lib/auth/permissions";
-import {
-  listCoursesForInstructorAssignment,
-  listUsersForAdmin,
-} from "@/features/users/queries";
+import { listCoursesForInstructorAssignment, listUsersForAdmin } from "@/features/users/queries";
 import { adminUserListQuerySchema } from "@/features/users/schema";
 import { UserRoleSelect } from "@/components/admin/user-role-select";
 import { UserAccountActions } from "@/components/admin/user-account-actions";
 import { InviteUserForm } from "@/components/admin/invite-user-form";
 import { InstructorCoursesEditor } from "@/components/admin/instructor-courses-editor";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { AdminDataTable } from "@/components/admin/data-table";
+import { AdminPagination } from "@/components/admin/pagination";
+import { AdminEmptyState } from "@/components/admin/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,9 +56,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
     page: searchParams.page || "1",
   });
 
-  const filters = parsed.success
-    ? parsed.data
-    : { q: undefined, role: "all" as const, page: 1 };
+  const filters = parsed.success ? parsed.data : { q: undefined, role: "all" as const, page: 1 };
 
   const [result, allCourses] = await Promise.all([
     listUsersForAdmin({
@@ -82,24 +81,17 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Users &amp; Roles</h1>
-        <p className="text-sm text-slate-500">
-          Invite users, manage roles, and ban accounts
-        </p>
-      </div>
+      <PortalPageHeader
+        title="Users & Roles"
+        description="Invite users, manage roles, and ban accounts"
+      />
 
       <InviteUserForm />
 
-      <form className="grid grid-cols-1 gap-4 rounded-sm border border-[var(--border)] bg-white p-4 md:grid-cols-4">
+      <AdminFilterBar className="lg:grid-cols-4">
         <div className="md:col-span-2">
           <Label htmlFor="user-search">Search</Label>
-          <Input
-            id="user-search"
-            name="q"
-            defaultValue={qValue}
-            placeholder="Email or name…"
-          />
+          <Input id="user-search" name="q" defaultValue={qValue} placeholder="Email or name…" />
         </div>
         <div>
           <Label htmlFor="user-role">Role</Label>
@@ -117,132 +109,118 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
             Apply filters
           </Button>
         </div>
-      </form>
+      </AdminFilterBar>
 
-      <Card className="overflow-hidden p-0">
-        <CardHeader className="border-b border-slate-100 p-4">
-          <CardTitle>
-            Platform accounts ({result.total})
-            <span className="ml-2 text-sm font-normal text-slate-500">
-              Page {result.page} of {result.totalPages}
-            </span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-700">
-              <thead className="border-b border-[var(--border)] bg-slate-50 text-xs font-semibold uppercase text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Courses</th>
-                  <th className="px-4 py-3">Last sign-in</th>
-                  <th className="px-4 py-3">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {result.users.length > 0 ? (
-                  result.users.map((u) => {
-                    const isSelf = current?.id === u.id;
-                    const isBanned = !!(
-                      u.bannedUntil && new Date(u.bannedUntil).getTime() > Date.now()
-                    );
-                    const canAssignCourses = u.role === "instructor" || u.role === "admin";
-                    return (
-                      <tr key={u.id} className="align-top hover:bg-slate-50/50">
-                        <td className="px-4 py-4">
-                          <div className="font-semibold text-slate-900">
-                            {`${u.firstName || ""} ${u.lastName || ""}`.trim() || "—"}
-                            {isSelf ? (
-                              <span className="ml-2 text-xs font-medium text-brand-600">
-                                You
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="text-xs text-slate-500">{u.email}</div>
-                          <div className="mt-1 text-xs text-slate-400">
-                            Joined {formatDate(u.createdAt)}
-                            {u.wordpressUserId != null ? ` · WP ${u.wordpressUserId}` : ""}
-                          </div>
-                        </td>
-                        <td className="px-4 py-4">
-                          <UserRoleSelect
-                            userId={u.id}
-                            email={u.email}
-                            role={u.role}
-                            isSelf={isSelf}
-                          />
-                        </td>
-                        <td className="px-4 py-4">
-                          {emailStatusBadges(u.emailConfirmedAt, u.bannedUntil)}
-                        </td>
-                        <td className="px-4 py-4">
-                          {canAssignCourses ? (
-                            <InstructorCoursesEditor
-                              userId={u.id}
-                              assigned={u.instructorCourses}
-                              allCourses={allCourses}
-                            />
-                          ) : (
-                            <span className="text-xs text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-4 text-xs text-slate-500">
-                          {u.lastSignInAt ? formatDateTime(u.lastSignInAt) : "Never"}
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex flex-col items-start gap-2">
-                            {u.role === "student" ? (
-                              <Link
-                                href={`/admin/students/${u.id}`}
-                                className="text-sm font-semibold text-brand-600 hover:text-brand-700"
-                              >
-                                Student record
-                              </Link>
-                            ) : null}
-                            <UserAccountActions
-                              userId={u.id}
-                              emailConfirmed={!!u.emailConfirmedAt}
-                              isBanned={isBanned}
-                              isSelf={isSelf}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-8 text-center text-slate-500">
-                      No users match these filters.
+      <AdminDataTable
+        title={<>Platform accounts ({result.total})</>}
+        subtitle={
+          <>
+            Page {result.page} of {result.totalPages}
+          </>
+        }
+        footer={
+          <AdminPagination
+            page={result.page}
+            totalPages={result.totalPages}
+            prevHref={pageHref(result.page - 1)}
+            nextHref={pageHref(result.page + 1)}
+            prevLabel="Previous"
+            nextLabel="Next"
+          />
+        }
+      >
+        <table className="w-full text-left text-sm text-slate-700">
+          <thead className="border-b border-[var(--border)] bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th className="px-4 py-3">User</th>
+              <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Courses</th>
+              <th className="px-4 py-3">Last sign-in</th>
+              <th className="px-4 py-3">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {result.users.length > 0 ? (
+              result.users.map((u) => {
+                const isSelf = current?.id === u.id;
+                const isBanned = !!(
+                  u.bannedUntil && new Date(u.bannedUntil).getTime() > Date.now()
+                );
+                const canAssignCourses = u.role === "instructor" || u.role === "admin";
+                return (
+                  <tr key={u.id} className="align-top hover:bg-slate-50/50">
+                    <td className="px-4 py-4">
+                      <div className="font-semibold text-slate-900">
+                        {`${u.firstName || ""} ${u.lastName || ""}`.trim() || "—"}
+                        {isSelf ? (
+                          <span className="ml-2 text-xs font-medium text-brand-600">You</span>
+                        ) : null}
+                      </div>
+                      <div className="text-xs text-slate-500">{u.email}</div>
+                      <div className="mt-1 text-xs text-slate-400">
+                        Joined {formatDate(u.createdAt)}
+                        {u.wordpressUserId != null ? ` · WP ${u.wordpressUserId}` : ""}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <UserRoleSelect userId={u.id} email={u.email} role={u.role} isSelf={isSelf} />
+                    </td>
+                    <td className="px-4 py-4">
+                      {emailStatusBadges(u.emailConfirmedAt, u.bannedUntil)}
+                    </td>
+                    <td className="px-4 py-4">
+                      {canAssignCourses ? (
+                        <InstructorCoursesEditor
+                          userId={u.id}
+                          assigned={u.instructorCourses}
+                          allCourses={allCourses}
+                        />
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-4 text-xs text-slate-500">
+                      {u.lastSignInAt ? formatDateTime(u.lastSignInAt) : "Never"}
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex flex-col items-start gap-2">
+                        {u.role === "student" ? (
+                          <Link
+                            href={`/admin/students/${u.id}`}
+                            className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+                          >
+                            Student record
+                          </Link>
+                        ) : null}
+                        <UserAccountActions
+                          userId={u.id}
+                          emailConfirmed={!!u.emailConfirmedAt}
+                          isBanned={isBanned}
+                          isSelf={isSelf}
+                        />
+                      </div>
                     </td>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {result.totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-slate-100 px-6 py-3 text-sm">
-              {result.page > 1 ? (
-                <Link href={pageHref(result.page - 1)} className="font-medium text-brand-600">
-                  ← Previous
-                </Link>
-              ) : (
-                <span />
-              )}
-              {result.page < result.totalPages ? (
-                <Link href={pageHref(result.page + 1)} className="font-medium text-brand-600">
-                  Next →
-                </Link>
-              ) : (
-                <span />
-              )}
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={6}>
+                  <AdminEmptyState
+                    title="No users match these filters."
+                    action={
+                      <Link href="/admin/users" className="font-semibold text-brand-700">
+                        Clear filters
+                      </Link>
+                    }
+                  />
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </AdminDataTable>
     </div>
   );
 }

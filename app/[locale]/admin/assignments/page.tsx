@@ -1,3 +1,4 @@
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { requireAdmin } from "@/features/courses/permissions";
 import { listAdminAssignments } from "@/features/curriculum/admin-index";
 import { CurriculumIndexList } from "@/components/admin/curriculum-index-list";
@@ -8,13 +9,10 @@ export default async function AdminAssignmentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Assignments</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Lessons that are complete when the learner submits an assignment. Open one to edit it in
-          the course builder.
-        </p>
-      </div>
+      <PortalPageHeader
+        title="Assignments"
+        description="Lessons that are complete when the learner submits an assignment. Open one to edit it in the course builder."
+      />
       <CurriculumIndexList
         title="Assignments"
         rows={rows}

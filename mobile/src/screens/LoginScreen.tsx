@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { useAuth } from "../auth/AuthContext";
-import { getAuthRedirectUri, isExpoGo } from "../lib/google-auth";
+import { isExpoGo } from "../lib/google-auth";
 
 export function LoginScreen() {
   const { signIn, signInWithGoogle, configured } = useAuth();
@@ -18,7 +18,7 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<"password" | "google" | null>(null);
-  const redirectUri = useMemo(() => getAuthRedirectUri(), []);
+  const expoGo = isExpoGo();
 
   const onSubmit = async () => {
     setError(null);
@@ -57,7 +57,9 @@ export function LoginScreen() {
     >
       <Text style={styles.brand}>AIGS</Text>
       <Text style={styles.title}>Student login</Text>
-      <Text style={styles.hint}>Sign in with Google or your LMS email to open My Learning.</Text>
+      <Text style={styles.hint}>
+        {expoGo ? "Sign in with your LMS email. Google sign-in is available in the installed AIGS app." : "Sign in with Google or your LMS email to open My Learning."}
+      </Text>
 
       {!configured ? (
         <Text style={styles.warn}>
@@ -65,30 +67,27 @@ export function LoginScreen() {
         </Text>
       ) : null}
 
-      <Text style={styles.info}>
-        Supabase → Auth → Redirect URLs — add both:{"\n"}
-        {redirectUri}
-        {"\n"}
-        {redirectUri}**
-      </Text>
+      {!expoGo ? (
+        <>
+          <Pressable
+            style={[styles.googleButton, busy && styles.buttonDisabled]}
+            onPress={onGoogle}
+            disabled={busy}
+          >
+            {submitting === "google" ? (
+              <ActivityIndicator color="#111827" />
+            ) : (
+              <Text style={styles.googleButtonText}>Continue with Google</Text>
+            )}
+          </Pressable>
 
-      <Pressable
-        style={[styles.googleButton, busy && styles.buttonDisabled]}
-        onPress={onGoogle}
-        disabled={busy}
-      >
-        {submitting === "google" ? (
-          <ActivityIndicator color="#111827" />
-        ) : (
-          <Text style={styles.googleButtonText}>Continue with Google</Text>
-        )}
-      </Pressable>
-
-      <View style={styles.dividerRow}>
-        <View style={styles.divider} />
-        <Text style={styles.dividerLabel}>or email</Text>
-        <View style={styles.divider} />
-      </View>
+          <View style={styles.dividerRow}>
+            <View style={styles.divider} />
+            <Text style={styles.dividerLabel}>or email</Text>
+            <View style={styles.divider} />
+          </View>
+        </>
+      ) : null}
 
       <TextInput
         style={styles.input}
@@ -159,14 +158,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#9a3412",
     backgroundColor: "#ffedd5",
-    padding: 12,
-    marginBottom: 16,
-    lineHeight: 18,
-  },
-  info: {
-    fontSize: 12,
-    color: "#1e3a5f",
-    backgroundColor: "#e8f1ff",
     padding: 12,
     marginBottom: 16,
     lineHeight: 18,

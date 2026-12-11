@@ -1,3 +1,4 @@
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { requireAdmin } from "@/features/courses/permissions";
 import {
@@ -19,12 +20,10 @@ export default async function AdminReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Platform Reports</h1>
-        <p className="text-sm text-slate-500">
-          Enrollment trends, course completion, and LearnDash migration reconciliation
-        </p>
-      </div>
+      <PortalPageHeader
+        title="Platform Reports"
+        description="Enrollment trends, course completion, and LearnDash migration reconciliation"
+      />
 
       <Card>
         <CardHeader>
@@ -32,7 +31,8 @@ export default async function AdminReportsPage() {
         </CardHeader>
         <CardContent>
           <p className="mb-4 text-sm text-slate-600">
-            Total new enrollments: <span className="font-semibold text-slate-900">{trendTotal}</span>
+            Total new enrollments:{" "}
+            <span className="font-semibold text-slate-900">{trendTotal}</span>
           </p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
@@ -96,8 +96,8 @@ export default async function AdminReportsPage() {
             </div>
           )}
           <p className="mt-3 text-xs text-slate-500">
-            Completion uses enrollment status <code className="rounded bg-slate-100 px-1">completed</code>
-            .
+            Completion uses enrollment status{" "}
+            <code className="rounded bg-slate-100 px-1">completed</code>.
           </p>
         </CardContent>
       </Card>

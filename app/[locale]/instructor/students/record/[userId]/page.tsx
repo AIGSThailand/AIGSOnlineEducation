@@ -1,4 +1,4 @@
-import { Link } from "@/i18n/navigation";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { notFound } from "next/navigation";
 import { requireAuth } from "@/lib/auth/permissions";
 import {
@@ -76,17 +76,12 @@ export default async function InstructorStudentRecordPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/instructor/students" className="text-sm text-slate-500 hover:text-brand-700">
-          ← Enrolled students
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-          {header.displayName}
-        </h1>
-        <p className="text-sm text-slate-500">
-          {header.email} · Joined {formatDate(header.createdAt)}
-        </p>
-      </div>
+      <PortalPageHeader
+        title={header.displayName}
+        description={`${header.email} · Joined ${formatDate(header.createdAt)}`}
+        backHref="/instructor/students"
+        backLabel="Enrolled students"
+      />
 
       <StudentRecordTabs
         userId={header.id}

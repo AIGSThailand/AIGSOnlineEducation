@@ -19,12 +19,12 @@ type QuizMeta = { id: string; title: string };
 const IN_CHUNK = 100;
 
 async function loadByIds<T extends { id: string }>(
+  supabase: Awaited<ReturnType<typeof createClient>>,
   table: "lessons" | "quizzes",
   ids: string[],
   columns: string
 ): Promise<T[]> {
   if (ids.length === 0) return [];
-  const supabase = await createClient();
   const unique = Array.from(new Set(ids));
   const rows: T[] = [];
   for (let i = 0; i < unique.length; i += IN_CHUNK) {
@@ -51,9 +51,10 @@ function completedKeySet(
 
 export async function getCoursePlayerData(
   courseId: string,
-  studentId: string
+  studentId: string,
+  supabase?: Awaited<ReturnType<typeof createClient>>
 ): Promise<CoursePlayerData | null> {
-  const supabase = await createClient();
+  supabase ??= await createClient();
 
   const { data: course } = await supabase
     .from("courses")
@@ -91,11 +92,12 @@ export async function getCoursePlayerData(
     const quizIds = (steps || []).filter((s) => s.quiz_id).map((s) => s.quiz_id as string);
 
     const lessons = await loadByIds<LessonMeta>(
+      supabase,
       "lessons",
       lessonIds,
       "id, title, module_id, sort_order"
     );
-    const quizzes = await loadByIds<QuizMeta>("quizzes", quizIds, "id, title");
+    const quizzes = await loadByIds<QuizMeta>(supabase, "quizzes", quizIds, "id, title");
 
     const lessonsById = new Map(lessons.map((l) => [l.id, l]));
     const quizzesById = new Map(quizzes.map((q) => [q.id, q]));

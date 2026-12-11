@@ -62,6 +62,8 @@ Verified pattern: bordered white card, uppercase small header row (`text-xs font
 ## Cards and dashboards
 
 - `components/ui/card.tsx` for panels.
+- `components/layout/portal-page-header.tsx` for Student Dashboard, My Learning, Student Support, and standard Instructor and Admin pages. Keep the title, description, back link, and actions in the shared header. Course Builder uses its compact toolbar with the same surface and text tokens.
+- Reuse `AdminFilterBar`, `AdminDataTable`, and `AdminEmptyState` for Instructor and Admin lists. Scope horizontal scrolling to the table so filters and page actions stay usable on smaller screens.
 - Work-queue: clickable `StatCard` links (`components/dashboard/stat-card.tsx`) on `app/[locale]/admin/dashboard/page.tsx`. Linked cards should remain keyboard-focusable and visually afford click.
 
 ## Dialogs and notifications

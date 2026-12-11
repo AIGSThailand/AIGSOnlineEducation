@@ -1,3 +1,4 @@
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { StatCard } from "@/components/dashboard/stat-card";
@@ -35,10 +36,16 @@ export default async function AdminDashboardPage() {
     expiringSoonCount,
   ] = await Promise.all([
     platformAdmin
-      ? supabase.from("profiles").select("*", { count: "exact", head: true }).then((r) => r.count ?? 0)
+      ? supabase
+          .from("profiles")
+          .select("*", { count: "exact", head: true })
+          .then((r) => r.count ?? 0)
       : Promise.resolve(0),
     platformAdmin
-      ? supabase.from("courses").select("*", { count: "exact", head: true }).then((r) => r.count ?? 0)
+      ? supabase
+          .from("courses")
+          .select("*", { count: "exact", head: true })
+          .then((r) => r.count ?? 0)
       : Promise.resolve(0),
     platformAdmin
       ? supabase
@@ -62,16 +69,16 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin overview</h1>
-        <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          {platformAdmin
+      <PortalPageHeader
+        title="Admin overview"
+        description={
+          platformAdmin
             ? "Work queue first — then platform totals for this environment."
             : orders
               ? "Desk work queue for orders and access recovery."
-              : "Student records and enrollments that need attention."}
-        </p>
-      </div>
+              : "Student records and enrollments that need attention."
+        }
+      />
 
       {showNeedsAttention ? (
         <div>
@@ -136,10 +143,7 @@ export default async function AdminDashboardPage() {
             Platform
           </h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <Link
-              href="/admin/users"
-              className="group block rounded-sm focus-visible:outline-none"
-            >
+            <Link href="/admin/users" className="group block rounded-sm focus-visible:outline-none">
               <StatCard
                 interactive
                 title="Total Users"

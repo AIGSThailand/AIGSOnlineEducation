@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PortalPageHeader } from "@/components/layout/portal-page-header";
 import { requireAdmin } from "@/features/courses/permissions";
 import { AnnouncementForm } from "@/components/announcements/announcement-form";
 
@@ -7,13 +7,12 @@ export default async function AdminNewAnnouncementPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link href="/admin/announcements" className="text-sm text-slate-500 hover:text-brand-700">
-          ← All announcements
-        </Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">New announcement</h1>
-        <p className="text-sm text-slate-500">Draft or publish a platform-wide message.</p>
-      </div>
+      <PortalPageHeader
+        title="New announcement"
+        description="Draft or publish a platform-wide message."
+        backHref="/admin/announcements"
+        backLabel="All announcements"
+      />
       <AnnouncementForm mode={{ kind: "create" }} />
     </div>
   );

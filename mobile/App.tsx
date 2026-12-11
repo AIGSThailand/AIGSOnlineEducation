@@ -1,22 +1,29 @@
-import { useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, BackHandler, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "./src/auth/AuthContext";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { MyLearningScreen } from "./src/screens/MyLearningScreen";
 import { CourseOutlineScreen } from "./src/screens/CourseOutlineScreen";
 import { LessonPlayerScreen } from "./src/screens/LessonPlayerScreen";
-import { QuizScreen } from "./src/screens/QuizScreen";
 
 type Route =
   | { name: "learning" }
   | { name: "outline"; courseId: string }
-  | { name: "lesson"; courseId: string; lessonId: string }
-  | { name: "quiz"; courseId: string; quizId: string };
+  | { name: "lesson"; courseId: string; lessonId: string };
 
 function RootNavigator() {
   const { session, loading } = useAuth();
   const [route, setRoute] = useState<Route>({ name: "learning" });
+
+  useEffect(() => {
+    if (!session || route.name === "learning") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setRoute(route.name === "lesson" ? { name: "outline", courseId: route.courseId } : { name: "learning" });
+      return true;
+    });
+    return () => subscription.remove();
+  }, [route, session]);
 
   if (loading) {
     return (
@@ -33,34 +40,21 @@ function RootNavigator() {
   return (
     <>
       {route.name === "learning" ? (
-        <MyLearningScreen
-          onOpenCourse={(courseId) => setRoute({ name: "outline", courseId })}
-        />
+        <MyLearningScreen onOpenCourse={(courseId) => setRoute({ name: "outline", courseId })} />
       ) : null}
       {route.name === "outline" ? (
         <CourseOutlineScreen
+          key={route.courseId}
           courseId={route.courseId}
+          onOpenLesson={(lessonId) => setRoute({ name: "lesson", courseId: route.courseId, lessonId })}
           onBack={() => setRoute({ name: "learning" })}
-          onOpenLesson={(lessonId) =>
-            setRoute({ name: "lesson", courseId: route.courseId, lessonId })
-          }
-          onOpenQuiz={(quizId) =>
-            setRoute({ name: "quiz", courseId: route.courseId, quizId })
-          }
         />
       ) : null}
       {route.name === "lesson" ? (
         <LessonPlayerScreen
+          key={route.lessonId}
+          courseId={route.courseId}
           lessonId={route.lessonId}
-          onBack={() => setRoute({ name: "outline", courseId: route.courseId })}
-          onMarkComplete={() =>
-            setRoute({ name: "outline", courseId: route.courseId })
-          }
-        />
-      ) : null}
-      {route.name === "quiz" ? (
-        <QuizScreen
-          quizId={route.quizId}
           onBack={() => setRoute({ name: "outline", courseId: route.courseId })}
         />
       ) : null}
