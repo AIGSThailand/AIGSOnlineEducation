@@ -40,7 +40,7 @@ export function assertSupabaseEnvironment(appEnv: AppEnv, supabaseUrl: string): 
   ) {
     console.warn(
       "[env] APP_ENV=local but NEXT_PUBLIC_SUPABASE_URL points to hosted Supabase. " +
-        "Prefer `supabase start` (http://127.0.0.1:54321) for local development. " +
+        "Prefer `supabase start` (http://127.0.0.1:55431) for local development. " +
         "Set ALLOW_HOSTED_SUPABASE_LOCAL=true to suppress this warning."
     );
   }

@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/utils";
 import type { SupportTicketStatus } from "@/types/database.types";
 
 interface PageProps {
-  searchParams?: { status?: string };
+  searchParams?: { status?: string; feedbackCategory?: string; feedbackCourse?: string };
 }
 
 type StatusFilter = SupportTicketStatus | "all" | "needs_attention";
@@ -34,8 +34,25 @@ export default async function AdminSupportPage({ searchParams }: PageProps) {
       ? (statusParam as StatusFilter)
       : "all";
 
-  const tickets = await listSupportTicketsForAdmin(status);
-  const hasFilter = status !== "all";
+  const inbox = await listSupportTicketsForAdmin(status);
+  const feedback = inbox.flatMap((ticket) => {
+    const match = /^Lesson feedback · (Suggestion|Unclear material|Problem) · ([\s\S]+)$/.exec(
+      ticket.subject
+    );
+    return match ? [{ id: ticket.id, category: match[1], course: match[2] }] : [];
+  });
+  const courses = Array.from(new Set(feedback.map((item) => item.course))).sort();
+  const category = searchParams?.feedbackCategory || "";
+  const course = searchParams?.feedbackCourse || "";
+  const feedbackIds = new Set(
+    feedback
+      .filter(
+        (item) => (!category || item.category === category) && (!course || item.course === course)
+      )
+      .map((item) => item.id)
+  );
+  const tickets = category || course ? inbox.filter((ticket) => feedbackIds.has(ticket.id)) : inbox;
+  const hasFilter = status !== "all" || Boolean(category || course);
 
   return (
     <div className="space-y-6">
@@ -59,6 +76,41 @@ export default async function AdminSupportPage({ searchParams }: PageProps) {
           </Link>
         ))}
       </div>
+
+      {courses.length > 0 || category || course ? (
+        <form className="flex flex-wrap items-end gap-3">
+          <input type="hidden" name="status" value={status} />
+          <label className="grid gap-1 text-sm font-medium">
+            Lesson feedback category
+            <select
+              name="feedbackCategory"
+              defaultValue={category}
+              className="rounded-sm border px-3 py-2"
+            >
+              <option value="">Any category</option>
+              <option value="Suggestion">Suggestion</option>
+              <option value="Unclear material">Unclear material</option>
+              <option value="Problem">Problem</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm font-medium">
+            Feedback course
+            <select
+              name="feedbackCourse"
+              defaultValue={course}
+              className="rounded-sm border px-3 py-2"
+            >
+              <option value="">Any course</option>
+              {courses.map((title) => (
+                <option key={title}>{title}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="rounded-sm border px-3 py-2 text-sm font-semibold">
+            Apply filters
+          </button>
+        </form>
+      ) : null}
 
       <Card className="overflow-hidden p-0">
         <CardHeader className="border-b border-slate-100 p-4">
@@ -104,9 +156,7 @@ export default async function AdminSupportPage({ searchParams }: PageProps) {
                         <Badge>{t.status}</Badge>
                       </td>
                       <td className="px-6 py-4 capitalize">{t.priority}</td>
-                      <td className="px-6 py-4 text-slate-500">
-                        {formatDateTime(t.updatedAt)}
-                      </td>
+                      <td className="px-6 py-4 text-slate-500">{formatDateTime(t.updatedAt)}</td>
                       <td className="px-6 py-4 text-right">
                         <Link
                           href={`/admin/support/${t.id}`}

@@ -82,7 +82,7 @@ APP_ENV=local
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # From `supabase status` after `npm run supabase:start`
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55431
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-local-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-local-service-role-key
 
@@ -99,7 +99,7 @@ Validated at runtime via `lib/env/` (Zod + Stripe/Supabase environment guards).
 
 | Environment    | Supabase                         | Stripe |
 | -------------- | -------------------------------- | ------ |
-| **Local**      | Supabase CLI (`127.0.0.1:54321`) | Test   |
+| **Local**      | Supabase CLI (`127.0.0.1:55431`) | Test   |
 | **Staging**    | Dedicated hosted project         | Test   |
 | **Production** | Separate hosted project          | Live   |
 

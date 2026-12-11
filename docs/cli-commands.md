@@ -81,7 +81,7 @@ npm run dev
 supabase status -o env
 
 # Open local Studio in browser (or use URL from status)
-# Default Studio: http://127.0.0.1:54323
+# Default Studio: http://127.0.0.1:55433
 
 # Create a new migration file
 npm run db:migration:new -- my_change_name
@@ -92,20 +92,22 @@ supabase migration new my_change_name
 supabase migration list
 ```
 
-### Local URLs (default)
+### Local URLs (this repo)
+
+Ports use `5543x` so Windows Hyper-V / WinNAT excluded ranges do not block binds.
 
 | Service  | URL                                                       |
 | -------- | --------------------------------------------------------- |
-| API      | `http://127.0.0.1:54321`                                  |
-| Database | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
-| Studio   | `http://127.0.0.1:54323`                                  |
+| API      | `http://127.0.0.1:55431`                                  |
+| Database | `postgresql://postgres:postgres@127.0.0.1:55432/postgres` |
+| Studio   | `http://127.0.0.1:55433`                                  |
 
 Set in `.env.local`:
 
 ```ini
 APP_ENV=local
 NEXT_PUBLIC_APP_URL=http://localhost:3000
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55431
 ```
 
 ---
@@ -413,7 +415,7 @@ npm run auth:verify-email -- --id <user-uuid>
 | -------------------------- | ------------------------ | ----------------------- | ----------------------- |
 | `APP_ENV`                  | `local`                  | `staging`               | `production`            |
 | `NEXT_PUBLIC_APP_URL`      | `http://localhost:3000`  | Staging URL             | Production URL          |
-| `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` | Staging project URL     | Production project URL  |
+| `NEXT_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:55431` | Staging project URL     | Production project URL  |
 | Stripe keys                | `pk_test_` / `sk_test_`  | `pk_test_` / `sk_test_` | `pk_live_` / `sk_live_` |
 
 Full list: `.env.example` and [environments.md](./environments.md).

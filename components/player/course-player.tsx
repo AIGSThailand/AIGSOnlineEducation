@@ -2,17 +2,18 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { ArrowLeft, List, PanelRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, List, PanelRight, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogCloseButton } from "@/components/ui/dialog";
 import { PlayerSidebar } from "./player-sidebar";
 import { PlayerNav } from "./player-nav";
 import { PlayerCompleteButton } from "./player-complete-button";
 import { CourseCompleteBanner } from "./course-complete-banner";
 import { LessonMediaProvider } from "./lesson-media-context";
+import { LessonFeedback } from "./lesson-feedback";
 import {
   LessonSidePanels,
-  LessonToolsRail,
   defaultLessonToolTab,
   lessonSidePanelsAvailable,
   type LessonNotesTarget,
@@ -28,14 +29,10 @@ interface CoursePlayerProps {
   lockedKeys: string[];
   canToggleComplete: boolean;
   previewMode?: boolean;
-  /** Optional right-rail / mobile panel data (lessons only). */
   transcript?: string | null;
   resources?: LessonResourceItem[];
-  /** Lesson tutor Ask tab (enrolled/staff only; omitted in preview). */
   tutor?: LessonNotesTarget | null;
-  /** Private notes tool */
   notes?: LessonNotesTarget | null;
-  /** Instructor Q&A + bookmark tool */
   qa?: LessonQaTarget | null;
   children: ReactNode;
 }
@@ -54,36 +51,38 @@ export function CoursePlayer({
   children,
 }: CoursePlayerProps) {
   const t = useTranslations("Player");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [outlineOpen, setOutlineOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [wideLayout, setWideLayout] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    contentRef.current?.scrollTo({ top: 0 });
-    setToolsOpen(false);
-  }, [current.key]);
+    const query = window.matchMedia("(min-width: 1024px)");
+    const updateLayout = () => {
+      setWideLayout(query.matches);
+      setOutlineOpen(false);
+      setToolsOpen(false);
+    };
+    updateLayout();
+    query.addEventListener("change", updateLayout);
+    return () => query.removeEventListener("change", updateLayout);
+  }, []);
 
   useEffect(() => {
-    if (!menuOpen && !toolsOpen) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMenuOpen(false);
-        setToolsOpen(false);
-      }
-    };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [menuOpen, toolsOpen]);
+    contentRef.current?.scrollTo({ top: 0 });
+    setOutlineOpen(false);
+    setToolsOpen(false);
+  }, [current.key]);
 
   const completedSet = new Set(player.completedKeys);
   const lockedSet = new Set(lockedKeys);
   const { prev, next } = adjacentSteps(player.flatSteps, current.key);
-  const completedCount = player.completedKeys.length;
   const total = player.flatSteps.length;
+  const position = player.flatSteps.findIndex((step) => step.key === current.key) + 1;
+  const completedCount = player.flatSteps.filter((step) => completedSet.has(step.key)).length;
   const percent = total === 0 ? 0 : Math.round((completedCount / total) * 100);
   const isCompleted = completedSet.has(current.key);
-  const courseFinished =
-    total > 0 && player.flatSteps.every((step) => completedSet.has(step.key));
+  const courseFinished = total > 0 && completedCount === total;
   const nextLocked = next ? lockedSet.has(next.key) : false;
   const showTools = lessonSidePanelsAvailable(
     transcript,
@@ -92,12 +91,7 @@ export function CoursePlayer({
     Boolean(notes),
     Boolean(qa)
   );
-  const mobileDefaultTab =
-    defaultLessonToolTab({ transcript, resources, notes, qa, tutor }) || undefined;
-
-  const closeMenu = () => setMenuOpen(false);
-
-  const sidebar = (
+  const outline = (
     <PlayerSidebar
       courseId={player.courseId}
       courseTitle={player.courseTitle}
@@ -105,235 +99,183 @@ export function CoursePlayer({
       currentKey={current.key}
       completedKeys={completedSet}
       lockedKeys={lockedSet}
-      onNavigate={closeMenu}
+      onNavigate={() => setOutlineOpen(false)}
     />
   );
+  const tools = showTools ? (
+    <div key={current.key} className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <LessonSidePanels
+          transcript={transcript}
+          resources={resources}
+          tutor={tutor}
+          notes={notes}
+          qa={qa}
+          defaultTab={
+            defaultLessonToolTab({ transcript, resources, notes, qa, tutor }) || undefined
+          }
+          className="h-full rounded-none border-0"
+        />
+      </div>
+      {!previewMode && current.kind === "lesson" && canToggleComplete ? (
+        <LessonFeedback courseId={player.courseId} lessonId={current.contentId} />
+      ) : null}
+    </div>
+  ) : null;
 
   return (
     <LessonMediaProvider>
-    <div className="public-site fixed inset-0 z-50 flex bg-[var(--surface)] text-[var(--text-primary)]">
-      <aside className="hidden h-full w-[19rem] shrink-0 overflow-hidden lg:flex">
-        {sidebar}
-      </aside>
-
-      {menuOpen ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button
-            type="button"
-            className="bg-[var(--brand-dark)]/40 absolute inset-0"
-            aria-label={t("closeSyllabus")}
-            onClick={closeMenu}
-          />
-          <div className="relative z-50 h-full w-[19rem] max-w-[88vw] shadow-xl">
-            {sidebar}
-          </div>
-        </div>
-      ) : null}
-
-      {toolsOpen && showTools ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button
-            type="button"
-            className="bg-[var(--brand-dark)]/40 absolute inset-0"
-            aria-label={t("closeTools")}
-            onClick={() => setToolsOpen(false)}
-          />
-          <div className="absolute inset-y-0 right-0 z-50 flex w-[min(100%,22rem)] flex-col bg-white shadow-xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-3 py-2.5">
-              <p className="text-sm font-bold text-[var(--text-primary)]">{t("lessonTools")}</p>
-              <button
+      <div className="public-site fixed inset-0 z-50 flex flex-col bg-[var(--surface)] text-[var(--text-primary)]">
+        <header className="shrink-0 border-b border-[var(--border)] bg-[var(--surface)] lg:hidden">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+            {!wideLayout ? (
+              <Button
                 type="button"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--border)]"
-                onClick={() => setToolsOpen(false)}
-                aria-label={t("closeTools")}
+                variant="outline"
+                onClick={() => setOutlineOpen(true)}
+                aria-haspopup="dialog"
               >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-hidden">
-              <LessonSidePanels
-                transcript={transcript}
-                resources={resources}
-                tutor={tutor}
-                notes={notes}
-                qa={qa}
-                defaultTab={mobileDefaultTab}
-                className="h-full rounded-none border-0"
-              />
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="shrink-0 border-b border-[var(--border)] bg-white">
-          <div className="flex items-center gap-3 px-3 py-2.5 sm:px-5">
-            <button
-              type="button"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--border)] lg:hidden"
-              onClick={() => {
-                setToolsOpen(false);
-                setMenuOpen(true);
-              }}
-              aria-label={t("openSyllabus")}
-            >
-              <List className="h-5 w-5" aria-hidden />
-            </button>
-
+                <List className="mr-2 h-4 w-4" aria-hidden />
+                {t("outline")}
+              </Button>
+            ) : null}
+            {!wideLayout && showTools ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setToolsOpen(true)}
+                aria-haspopup="dialog"
+              >
+                <PanelRight className="mr-2 h-4 w-4" aria-hidden />
+                {t("lessonTools")}
+              </Button>
+            ) : null}
             {previewMode ? (
-              <div className="min-w-0 flex-1 text-sm">
-                <p className="font-bold text-brand-700">{t("freePreview")}</p>
-                <Link href={`/courses/${player.courseId}`} className="underline">
-                  {t("enrollForFull")}
-                </Link>
-              </div>
+              <Link
+                href={`/courses/${player.courseId}`}
+                className="ml-auto text-sm font-semibold underline"
+              >
+                {t("enrollForFull")}
+              </Link>
             ) : (
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-secondary)]">
-                  {t("percentComplete", { percent })}
-                  <span className="ml-2 font-medium normal-case tracking-normal">
-                    {t("stepsCount", { completed: completedCount, total })}
-                  </span>
-                </p>
-                <div
-                  className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]"
-                  role="progressbar"
-                  aria-valuenow={percent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={t("courseProgress")}
-                >
-                  <div
-                    className="h-full rounded-full bg-[var(--brand-primary)] transition-[width] duration-300"
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {!previewMode ? (
               <Link
                 href="/student/courses"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-[var(--border)] px-3 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
+                className="ml-auto inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold"
               >
-                <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
+                <ArrowLeft className="h-4 w-4" aria-hidden />
                 <span className="hidden sm:inline">{t("myLearning")}</span>
                 <span className="sm:hidden">{t("exit")}</span>
               </Link>
-            ) : null}
-
-            {canToggleComplete && !previewMode ? (
-              <PlayerCompleteButton
-                courseId={player.courseId}
-                current={current}
-                completed={isCompleted}
-              />
-            ) : null}
-
-            {showTools ? (
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-[var(--border)] px-3 text-sm font-bold text-[var(--text-primary)] lg:hidden"
-                onClick={() => {
-                  setMenuOpen(false);
-                  setToolsOpen(true);
-                }}
-                aria-label={t("openTools")}
-              >
-                <PanelRight className="h-5 w-5" aria-hidden />
-                <span className="hidden sm:inline">Tools</span>
-              </button>
-            ) : null}
-
-            {menuOpen ? (
-              <button
-                type="button"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border border-[var(--border)] lg:hidden"
-                onClick={closeMenu}
-                aria-label={t("closeSyllabus")}
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            ) : null}
+            )}
           </div>
         </header>
 
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="flex min-h-0 flex-1">
+          {wideLayout ? (
+            <aside
+              aria-label={t("outline")}
+              className="hidden w-56 shrink-0 overflow-hidden lg:block xl:w-64 2xl:w-72"
+            >
+              {outline}
+            </aside>
+          ) : null}
           <div
             ref={contentRef}
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--surface-muted)]"
+            className="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--surface-muted)]"
           >
-            <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:max-w-none lg:px-8 xl:px-10">
-              {courseFinished && !previewMode ? (
-                <CourseCompleteBanner
-                  courseId={player.courseId}
-                  courseTitle={player.courseTitle}
-                />
-              ) : null}
-
+            <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
               <div>
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
+                <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--text-secondary)]">
                   <Link
                     href={`/courses/${player.courseId}`}
-                    className="hover:text-[var(--brand-primary)]"
+                    className="font-semibold hover:underline"
                   >
                     {player.courseTitle}
                   </Link>
-                  <span aria-hidden="true">/</span>
-                  <span className="text-[var(--text-primary)]">{current.title}</span>
-                  <Badge
-                    variant={isCompleted ? "success" : "default"}
-                    className="ml-1 uppercase tracking-wide"
-                  >
-                    {previewMode
-                      ? t("freePreview")
-                      : isCompleted
-                        ? "Complete"
-                        : "In progress"}
-                  </Badge>
+                  <span>
+                    {previewMode ? t("freePreview") : t("stepPosition", { position, total })}
+                  </span>
                 </div>
-                <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-                  {current.title}
-                </h1>
+                <h1 className="font-display text-2xl font-bold sm:text-4xl">{current.title}</h1>
+                {!previewMode ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-[var(--text-secondary)]">
+                    <progress
+                      className="h-2 w-24 accent-brand-700"
+                      max={100}
+                      value={percent}
+                      aria-label={t("courseProgress")}
+                    />
+                    <span>{t("percentComplete", { percent })}</span>
+                  </div>
+                ) : null}
               </div>
 
-              <div className="rounded-sm border border-[var(--border)] bg-white p-4 shadow-none sm:p-6">
+              {courseFinished && !previewMode ? (
+                <CourseCompleteBanner courseId={player.courseId} courseTitle={player.courseTitle} />
+              ) : null}
+
+              <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
                 {children}
               </div>
 
-              <div className="border-t border-[var(--border)] pt-5">
+              <footer className="space-y-4 border-t border-[var(--border)] pt-5">
+                {canToggleComplete && !previewMode ? (
+                  <PlayerCompleteButton
+                    className="items-stretch sm:items-end"
+                    courseId={player.courseId}
+                    current={current}
+                    completed={isCompleted}
+                  />
+                ) : null}
                 <PlayerNav
                   prev={prev && !lockedSet.has(prev.key) ? prev : null}
                   next={next}
                   nextLocked={nextLocked}
+                  emphasizeNext={isCompleted || !canToggleComplete}
                 />
-                <p className="mt-4 text-center">
-                  <Link
-                    href={`/courses/${player.courseId}`}
-                    className="text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)]"
-                  >
-                    Back to course overview
-                  </Link>
-                </p>
-              </div>
+              </footer>
             </div>
           </div>
-
-          {showTools ? (
-            <div className="hidden h-full shrink-0 lg:flex">
-              <LessonToolsRail
-                transcript={transcript}
-                resources={resources}
-                tutor={tutor}
-                notes={notes}
-                qa={qa}
-                resetKey={current.key}
-              />
-            </div>
+          {wideLayout && showTools ? (
+            <aside
+              aria-label={t("lessonTools")}
+              className="hidden w-64 shrink-0 overflow-hidden border-l border-[var(--border)] lg:block xl:w-80 2xl:w-96"
+            >
+              {tools}
+            </aside>
           ) : null}
         </div>
+
+        {!wideLayout ? (
+          <Dialog
+            open={outlineOpen}
+            onOpenChange={setOutlineOpen}
+            title={t("outline")}
+            footer={
+              <DialogCloseButton onClick={() => setOutlineOpen(false)}>
+                {t("closeSyllabus")}
+              </DialogCloseButton>
+            }
+          >
+            <div className="h-[min(50dvh,32rem)]">{outline}</div>
+          </Dialog>
+        ) : null}
+
+        {!wideLayout && showTools ? (
+          <Dialog
+            open={toolsOpen}
+            onOpenChange={setToolsOpen}
+            title={t("lessonTools")}
+            footer={
+              <DialogCloseButton onClick={() => setToolsOpen(false)}>
+                {t("closeTools")}
+              </DialogCloseButton>
+            }
+          >
+            <div className="h-[min(50dvh,32rem)]">{tools}</div>
+          </Dialog>
+        ) : null}
       </div>
-    </div>
     </LessonMediaProvider>
   );
 }

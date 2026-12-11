@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toggleStepCompleteAction } from "@/features/progress/actions";
@@ -25,6 +26,7 @@ export function PlayerCompleteButton({
   compact = false,
 }: PlayerCompleteButtonProps) {
   const router = useRouter();
+  const t = useTranslations("Player");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -62,7 +64,7 @@ export function PlayerCompleteButton({
         )}
       >
         <CheckCircle2 className="h-4 w-4" aria-hidden />
-        {isPending ? "Saving…" : completed ? "Completed" : "Mark Complete"}
+        {isPending ? t("saving") : completed ? t("completed") : t("markComplete")}
       </button>
       {error ? <p className="text-xs text-rose-600">{error}</p> : null}
     </div>

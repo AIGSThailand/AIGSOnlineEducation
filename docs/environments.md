@@ -18,7 +18,7 @@ Related docs: [deployment.md](./deployment.md) · [database-migrations.md](./dat
 | ------------------ | ------------------------------ | ----------------------- | ----------------------------- |
 | **APP_ENV**        | `local`                        | `staging`               | `production`                  |
 | **Next.js**        | `http://localhost:3000`        | Staging / preview URL   | Production domain             |
-| **Supabase**       | `http://127.0.0.1:54321` (CLI) | Separate hosted project | Separate hosted project       |
+| **Supabase**       | `http://127.0.0.1:55431` (CLI) | Separate hosted project | Separate hosted project       |
 | **Stripe**         | Test (`pk_test_`, `sk_test_`)  | Test                    | Live (`pk_live_`, `sk_live_`) |
 | **Webhook secret** | From `stripe listen`           | Staging endpoint secret | Production endpoint secret    |
 
@@ -101,7 +101,7 @@ npm run supabase:start
 npm run supabase:status   # copy API URL and keys into .env.local
 ```
 
-Default API URL: `http://127.0.0.1:54321`
+Default API URL: `http://127.0.0.1:55431`
 
 **Supabase CLI 2.45+** shows **Publishable** (`sb_publishable_...`) and **Secret** (`sb_secret_...`) keys instead of legacy JWT anon/service_role keys. Use them as drop-in values for `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`. Legacy JWT keys are still available via `supabase status -o env` if needed.
 
@@ -234,7 +234,7 @@ Agents working on this repo must:
 
 ## Verification checklist
 
-- [ ] Local uses Supabase local (`127.0.0.1:54321`) or acknowledged hosted override
+- [ ] Local uses Supabase local (`127.0.0.1:55431`) or acknowledged hosted override
 - [ ] Staging Supabase project ≠ production Supabase project
 - [ ] Staging uses Stripe test mode only
 - [ ] Production uses Stripe live mode only
