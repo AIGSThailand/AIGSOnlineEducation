@@ -106,7 +106,11 @@ export function LessonWorkspace({
       {children}
 
       {showMediaChrome ? (
-        <RichContent html={contentHtml} fallback={contentFallback} />
+        <RichContent
+          html={contentHtml}
+          fallback={contentFallback}
+          className="mx-auto max-w-[72ch] text-base leading-relaxed sm:text-lg"
+        />
       ) : null}
     </div>
   );

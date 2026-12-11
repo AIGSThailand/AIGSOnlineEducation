@@ -9,6 +9,15 @@ export const createTicketSchema = z.object({
   priority: supportTicketPrioritySchema.optional(),
 });
 
+export const lessonFeedbackCategorySchema = z.enum(["suggestion", "unclear", "problem"]);
+
+export const lessonFeedbackSchema = z.object({
+  courseId: z.string().uuid(),
+  lessonId: z.string().uuid(),
+  category: lessonFeedbackCategorySchema,
+  message: z.string().trim().min(5).max(4000),
+});
+
 export const ticketIdSchema = z.object({
   ticketId: z.string().uuid(),
 });

@@ -24,6 +24,7 @@ export function Dialog({
   className,
 }: DialogProps) {
   const dialogRef = React.useRef<HTMLDialogElement>(null);
+  const id = React.useId();
 
   React.useEffect(() => {
     const dialog = dialogRef.current;
@@ -40,15 +41,15 @@ export function Dialog({
         className
       )}
       onClose={() => onOpenChange(false)}
-      aria-labelledby="dialog-title"
-      aria-describedby={description ? "dialog-description" : undefined}
+      aria-labelledby={`${id}-title`}
+      aria-describedby={description ? `${id}-description` : undefined}
     >
       <div className="border-b border-slate-100 px-6 py-4">
-        <h2 id="dialog-title" className="text-lg font-semibold text-slate-900">
+        <h2 id={`${id}-title`} className="text-lg font-semibold text-slate-900">
           {title}
         </h2>
         {description && (
-          <p id="dialog-description" className="mt-1 text-sm text-slate-600">
+          <p id={`${id}-description`} className="mt-1 text-sm text-slate-600">
             {description}
           </p>
         )}

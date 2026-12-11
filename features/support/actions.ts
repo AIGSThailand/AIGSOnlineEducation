@@ -2,15 +2,51 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireAdmin } from "@/features/courses/permissions";
-import { requireAuth } from "@/lib/auth/permissions";
+import { canManageCourse, requireAdmin } from "@/features/courses/permissions";
+import { canAccessCourse, getCurrentUser, requireAuth } from "@/lib/auth/permissions";
+import { getCoursePlayerData } from "@/features/player/queries";
+import { findStepByContent, lockedStepKeys } from "@/features/player/build-player";
 import type { ActionResult } from "@/features/courses/types";
 import { notifyNewSupportTicket } from "./notify";
 import {
   createTicketSchema,
+  lessonFeedbackSchema,
   replyTicketSchema,
   updateTicketStatusSchema,
 } from "./schema";
+
+export async function submitLessonFeedbackAction(
+  input: unknown
+): Promise<ActionResult<{ id: string }>> {
+  const parsed = lessonFeedbackSchema.safeParse(input);
+  const user = await getCurrentUser();
+  if (!parsed.success || !user) return { success: false, error: "Invalid feedback." };
+
+  const { courseId, lessonId, category, message } = parsed.data;
+  if (!(await canAccessCourse(courseId))) return { success: false, error: "Course unavailable." };
+
+  const player = await getCoursePlayerData(courseId, user.id);
+  const step = player && findStepByContent(player.flatSteps, "lesson", lessonId);
+  const bypass = await canManageCourse(courseId);
+  if (
+    !player ||
+    !step ||
+    lockedStepKeys(
+      player.flatSteps,
+      new Set(player.completedKeys),
+      player.progressionType === "linear",
+      bypass
+    ).has(step.key)
+  ) {
+    return { success: false, error: "Lesson unavailable." };
+  }
+
+  const labels = { suggestion: "Suggestion", unclear: "Unclear material", problem: "Problem" };
+  return createSupportTicketAction({
+    subject: `Lesson feedback · ${labels[category]} · ${player.courseTitle}`.slice(0, 200),
+    body: `${message}\n\nCourse: ${player.courseTitle}\nLesson: ${step.title}\nLesson path: /courses/${courseId}/lessons/${lessonId}`,
+  });
+}
 
 function revalidateSupport(ticketId?: string) {
   revalidatePath("/student/support");
@@ -96,11 +132,7 @@ export async function replySupportTicketAction(input: unknown): Promise<ActionRe
 
   if (error) return { success: false, error: error.message };
 
-  const nextStatus = isAdmin
-    ? ticket.status === "open"
-      ? "pending"
-      : ticket.status
-    : "open";
+  const nextStatus = isAdmin ? (ticket.status === "open" ? "pending" : ticket.status) : "open";
 
   await supabase
     .from("support_tickets")
